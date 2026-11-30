@@ -15,13 +15,18 @@ export const taskBoardApi = enhancedTaskBoardApi.injectEndpoints({
   endpoints: (builder) => ({
     getTaskBoardProjects: builder.query<
       ITaskBoardProject[],
-      { username?: string } | void
+      { username?: string; includeArchived?: boolean } | void
     >({
-      query: (arg) => ({
-        url: endpoints.taskBoard,
-        method: ApiMethodType.get,
-        params: arg?.username ? { username: arg.username } : undefined,
-      }),
+      query: (arg) => {
+        const params: Record<string, string> = {};
+        if (arg?.username) params.username = arg.username;
+        if (arg?.includeArchived) params.includeArchived = "true";
+        return {
+          url: endpoints.taskBoard,
+          method: ApiMethodType.get,
+          params: Object.keys(params).length ? params : undefined,
+        };
+      },
       transformResponse: (response: any): ITaskBoardProject[] => {
         if (Array.isArray(response)) {
           return response;

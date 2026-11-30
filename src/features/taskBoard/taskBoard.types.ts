@@ -1,6 +1,7 @@
 export interface ITaskBoardProject {
   id: number;
   title: string;
+  archived?: boolean;
   logo_url: string | null;
   in_progress_tasks_count: number;
   planned_tasks_count?: number;

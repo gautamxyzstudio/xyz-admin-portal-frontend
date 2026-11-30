@@ -93,9 +93,12 @@ export interface ProjectPayload {
   description?: string;
   users_permissions_users: ProjectUserId[];
   logo?: ProjectUserId | null;
+  /** archived = project is not live; hidden from the Task Board */
+  archived?: boolean;
+  archived_at?: string | null;
 }
 
 export interface UpdateProjectArgs {
   id: number;
-  data: ProjectPayload;
+  data: Partial<ProjectPayload>;
 }

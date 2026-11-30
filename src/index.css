@@ -1205,3 +1205,9 @@ body {
 .task-modal {
   transition: max-width 0.25s ease, width 0.25s ease, height 0.25s ease, border-radius 0.25s ease;
 }
+
+/* Projects: card "…" menu */
+.proj-menu {
+  animation: tdd-in 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: top right;
+}
