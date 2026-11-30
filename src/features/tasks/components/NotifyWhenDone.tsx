@@ -11,6 +11,8 @@ interface Person {
   username: string;
   name?: string;
   photo?: string | null;
+  role?: string;
+  onProject?: boolean;
   [key: string]: unknown;
 }
 
@@ -34,6 +36,13 @@ const Face: React.FC<{ p: Person }> = ({ p }) => {
   );
 };
 
+const ROLE_TAG: Record<string, { label: string; cls: string }> = {
+  management: { label: "Management", cls: "bg-violet-50 text-violet-600" },
+  hr: { label: "HR", cls: "bg-sky-50 text-sky-600" },
+  admin: { label: "Admin", cls: "bg-slate-100 text-slate-600" },
+};
+const roleTag = (role?: string) => ROLE_TAG[(role || "").toLowerCase().trim()];
+
 const NotifyWhenDone: React.FC<{
   value: number[];
   onChange: (ids: number[]) => void;
@@ -50,9 +59,17 @@ const NotifyWhenDone: React.FC<{
       value: Number(p.id),
       searchText: `${p.name || ""} ${p.username}`,
       label: (
-        <span className="inline-flex items-center gap-2">
+        <span className="inline-flex items-center gap-2 min-w-0">
           <Face p={p} />
-          <span className="text-xs text-slate-800">{p.name || p.username}</span>
+          <span className="text-xs text-slate-800 truncate">{p.name || p.username}</span>
+          {roleTag(p.role) && (
+            <span className={`px-1.5 py-px rounded-md text-[10px] font-semibold ${roleTag(p.role)!.cls}`}>
+              {roleTag(p.role)!.label}
+            </span>
+          )}
+          {p.onProject === false && !roleTag(p.role) && (
+            <span className="text-[10px] text-slate-400">other project</span>
+          )}
         </span>
       ),
     }));

@@ -1906,6 +1906,17 @@ const ProjectTasks: React.FC = () => {
     </div>
   );
 
+  /* "Notify when done" options: every active staff member (HR / Management
+     included), people on this project first */
+  const projectMemberIds = new Set(projectEndpointEmployees.map((e: any) => Number(e.id)));
+  const notifyPeople = [...allMentionableUsers]
+    .map((u) => ({ ...u, onProject: projectMemberIds.has(Number(u.id)) }))
+    .sort(
+      (a, b) =>
+        Number(b.onProject) - Number(a.onProject) ||
+        (a.name || a.username).localeCompare(b.name || b.username),
+    );
+
   /* ---------- to-do list actions (shared by overview + board) ---------- */
   const handleCreateList = async (title: string, open: boolean) => {
     try {
@@ -2261,7 +2272,7 @@ const ProjectTasks: React.FC = () => {
           <NotifyWhenDone
             value={createNotifyIds}
             onChange={setCreateNotifyIds}
-            people={projectEndpointEmployees}
+            people={notifyPeople}
             excludeId={taskForm.assignedTo || null}
           />
         ),
@@ -2273,7 +2284,7 @@ const ProjectTasks: React.FC = () => {
           <NotifyWhenDone
             value={editNotifyIds}
             onChange={setEditNotifyIds}
-            people={projectEndpointEmployees}
+            people={notifyPeople}
             excludeId={editTaskForm.assignedTo || null}
           />
         ), isEditMgmtAssignee, isEditUnassigned, setIsEditUnassigned, Check, ChevronDown, CircularProgress, Paperclip, STATUS_OPTIONS, Search, TaskAttachmentUpload, X, activityTab, attachments, commentAttachments, commentComposerRef, commentFileInputRef, completeHistory, currentUserName, currentUserPhoto, editAssigneeSearchQuery, editAttachments, editEstimatedHours, editEstimatedMinutes, editFilteredProjectEmployees, editSelectedEmployeeObj, editTaskForm, extractEmployeePhotoUrl, formatHistoryTime, getAvatarBg, getImageUrl, getInitials, handleAddComment, handleDeleteTask, isDeleting, mentionableUsers, handleUpdateTaskSubmit, handleUploadCommentPhotos, commentUploadingCount, isAdmin, isCommentExpanded, isCommentsLoading, isEditAssigneeDropdownOpen, isEditUploadingAttachments, isPostingComment, isProjectsLoading, isUpdating, isUploadingCommentPhoto, newCommentText, projectAssignedEmployees, selectedTask, setActivityTab, setCommentAttachments, setEditAssigneeSearchQuery, setEditAttachments, setEditEstimatedHours, setEditEstimatedMinutes, setEditTaskForm, setIsCommentFocused, setIsEditAssigneeDropdownOpen, setIsEditUploadingAttachments, setNewCommentText, setSelectedTask, viewAttachmentPreview, setViewAttachmentPreview, taskCommentsList }} />
