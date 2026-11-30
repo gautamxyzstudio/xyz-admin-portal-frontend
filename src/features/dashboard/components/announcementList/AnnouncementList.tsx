@@ -1,18 +1,27 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { gsap } from "gsap";
 import CustomBox from "../../../../components/CustomBox/CustomBox";
 import AnnouncementCard from "../../../announcements/components/AnnouncementCard/AnnouncementCard";
 import { useGetAnnouncementsQuery } from "../../../announcements/announcementsApi";
+import { celebrationKind, istToday } from "../../../announcements/celebrations";
 
 const AnnouncementList = ({ customHeight }: { customHeight: string }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const tweenRef = useRef<gsap.core.Tween | null>(null);
   const {
-    data: announcementsList = [],
+    data: allAnnouncements = [],
     isLoading,
     isFetching,
   } = useGetAnnouncementsQuery();
+
+  // birthday wishes show only on the birthday itself (IST), not on the days after
+  const announcementsList = useMemo(() => {
+    const today = istToday();
+    return allAnnouncements.filter(
+      (a) => celebrationKind(a.title) !== "birthday" || String(a.date || "").slice(0, 10) === today,
+    );
+  }, [allAnnouncements]);
 
   // GSAP Auto Scroll
   useEffect(() => {
