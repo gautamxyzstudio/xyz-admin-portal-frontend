@@ -324,6 +324,9 @@ const EditTaskModal: React.FC<Props> = (props) => {
               </div>
             </div>
 
+            {/* where this task lives: Projects / Project / To-do list / Task */}
+            {props.pathBar}
+
             <form onSubmit={handleUpdateTaskSubmit} className="space-y-4 mt-4">
               {/* Title */}
               <div>

@@ -634,7 +634,7 @@ const Projects = () => {
                         <BookOpen size={15} />
                       </button>
                       <span className="inline-flex items-center gap-1 pl-1.5 pr-1 py-1.5 rounded-lg text-xs font-semibold text-primary group-hover:bg-primary-20 transition-colors">
-                        Open board <ArrowUpRight size={13} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        To-do lists <ArrowUpRight size={13} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                       </span>
                     </div>
                   </div>
@@ -664,7 +664,7 @@ const Projects = () => {
               <div>
                 <h2 className="text-lg font-semibold text-black-80 leading-6">{formTitle}</h2>
                 <p className="text-xs text-black-50">
-                  {isEditing ? "Update details and team" : "Name it and pick the team — you'll land on its task board"}
+                  {isEditing ? "Update details and team" : "Name it and pick the team — you'll land on its to-do lists"}
                 </p>
               </div>
             </div>

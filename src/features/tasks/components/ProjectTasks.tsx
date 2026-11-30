@@ -1,8 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useState, useMemo, useEffect, useRef } from "react";
+import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import CreateTaskModal from "./CreateTaskModal";
 import EditTaskModal from "./EditTaskModal";
 import ProjectKanbanBoard from "./ProjectKanbanBoard";
+import TodoListsOverview, { type ListStats } from "./TodoListsOverview";
+import type { ITaskList } from "../taskApi";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import {
@@ -13,6 +15,8 @@ import {
   RotateCcw,
   Paperclip,
   Check,
+  ChevronRight,
+  ArrowRightLeft,
 } from "lucide-react";
 import { CircularProgress } from "@mui/material";
 import {
@@ -23,6 +27,12 @@ import {
   useDeleteTaskMutation,
   useGetTaskCommentsQuery,
   useGetMentionableUsersQuery,
+  useGetTaskListsQuery,
+  useLocateTaskQuery,
+  useCreateTaskListMutation,
+  useRenameTaskListMutation,
+  useDeleteTaskListMutation,
+  useMoveTasksToListMutation,
   type IProjectTaskItem,
   type TaskStatus,
 } from "../taskApi";
@@ -606,12 +616,100 @@ const ProjectTasks: React.FC = () => {
   // Projects list for fallback
   const { data: boardProjects = [] } = useGetTaskBoardProjectsQuery();
 
-  // If no project in URL, automatically select the first project
+  /* ---------- To-do lists (tabs above the board) ---------- */
+  const { data: listsData, isLoading: isListsLoading } = useGetTaskListsQuery(
+    { project: projectName },
+    { skip: !projectName, refetchOnFocus: true },
+  );
+  const taskLists = useMemo(() => listsData?.lists ?? [], [listsData]);
+  const canManageLists = !!listsData?.canManage;
+  const firstListId = taskLists[0]?.id ?? null;
+  // Projects -> To-do lists -> Task board: no ?list= means the lists overview
+  const listParam = Number(searchParams.get("list")) || null;
+  const activeListId =
+    listParam && (isListsLoading || taskLists.some((l) => l.id === listParam)) ? listParam : null;
+  const activeList = taskLists.find((l) => l.id === activeListId) || null;
+  // a task's list; tasks not placed yet (or in a list that was just deleted) show in the first list
+  const listOf = useCallback(
+    (t: IProjectTaskItem) =>
+      t.taskListId && taskLists.some((l) => l.id === t.taskListId) ? t.taskListId : firstListId,
+    [taskLists, firstListId],
+  );
+
+  // moving between levels drops any old task link (?taskId / ?returnTo)
+  const pathParams = () => {
+    const next = new URLSearchParams(searchParams);
+    ["taskId", "task", "returnTo", "create"].forEach((k) => next.delete(k));
+    return next;
+  };
+  const setActiveList = (id: number, replace = true) => {
+    const next = pathParams();
+    next.set("list", String(id));
+    setSearchParams(next, { replace });
+  };
+  const goToListsOverview = () => {
+    const next = pathParams();
+    next.delete("list");
+    setSearchParams(next);
+  };
+
+  const [createTaskList] = useCreateTaskListMutation();
+  const [renameTaskList] = useRenameTaskListMutation();
+  const [deleteTaskList] = useDeleteTaskListMutation();
+  const [moveTasksToList] = useMoveTasksToListMutation();
+
+  const apiError = (err: any, fallback: string) =>
+    err?.data?.error?.message || err?.message || fallback;
+
+  /* ---------- links to a task (notifications, Task Board, My Tasks, Time Log) ----------
+     ?taskId= may come with a wrong / missing project and no list: ask the
+     backend where the task lives and fix the URL once, then the board opens
+     the right project + to-do list and the task popup. */
+  const deepTaskKey = searchParams.get("taskId") || searchParams.get("task") || "";
+  const {
+    data: taskLocation,
+    isFetching: isLocating,
+    isError: locateFailed,
+    error: locateError,
+  } = useLocateTaskQuery(deepTaskKey, { skip: !deepTaskKey });
+  // the task link already resolved (state, so the loader below re-renders)
+  const [locatedKey, setLocatedKey] = useState<string | null>(null);
+  const sameProject = (a?: string | null, b?: string | null) =>
+    (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
+  const locationPending =
+    !!deepTaskKey &&
+    locatedKey !== deepTaskKey &&
+    (isLocating ||
+      (!!taskLocation &&
+        (!sameProject(projectName, taskLocation.project.title) ||
+          (!!taskLocation.taskList && Number(searchParams.get("list")) !== taskLocation.taskList.id))));
+
   useEffect(() => {
-    if (!projectName && boardProjects.length > 0) {
+    if (!deepTaskKey || locatedKey === deepTaskKey || isLocating) return;
+    if (locateFailed) {
+      setLocatedKey(deepTaskKey);
+      toast.error((locateError as any)?.data?.error?.message || "Couldn't open that task");
+      const next = new URLSearchParams(searchParams);
+      next.delete("taskId");
+      next.delete("task");
+      setSearchParams(next, { replace: true });
+      return;
+    }
+    if (!taskLocation) return;
+    setLocatedKey(deepTaskKey);
+    const next = new URLSearchParams(searchParams);
+    next.set("project", taskLocation.project.title);
+    if (taskLocation.taskList) next.set("list", String(taskLocation.taskList.id));
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deepTaskKey, taskLocation, isLocating, locateFailed]);
+
+  // If no project in URL (and no task link to resolve), select the first project
+  useEffect(() => {
+    if (!projectName && !deepTaskKey && boardProjects.length > 0) {
       setSearchParams({ project: boardProjects[0].title }, { replace: true });
     }
-  }, [projectName, boardProjects, setSearchParams]);
+  }, [projectName, deepTaskKey, boardProjects, setSearchParams]);
 
   // Drag and drop state & refs
   const [dragOverCol, setDragOverCol] = useState<TaskStatus | null>(null);
@@ -1172,8 +1270,48 @@ const ProjectTasks: React.FC = () => {
   }, [displayTasks, projectAssignedEmployees]);
 
   // Filter tasks based on search, selected assignee, and priority
+  // live task counts per to-do list
+  const listCounts = useMemo(() => {
+    const m = new Map<number, { total: number; open: number }>();
+    for (const t of displayTasks) {
+      const id = listOf(t);
+      if (!id) continue;
+      const c = m.get(id) || { total: 0, open: 0 };
+      c.total += 1;
+      if (t.status !== "completed") c.open += 1;
+      m.set(id, c);
+    }
+    for (const l of taskLists) if (!m.has(l.id)) m.set(l.id, { total: 0, open: 0 });
+    return m;
+  }, [displayTasks, listOf, taskLists]);
+
+  // per-list progress for the lists overview
+  const listStats = useMemo(() => {
+    const m = new Map<number, ListStats & { _seen: Set<string> }>();
+    for (const l of taskLists)
+      m.set(l.id, { total: 0, completed: 0, inProgress: 0, planned: 0, blocked: 0, people: [], _seen: new Set() });
+    for (const t of displayTasks) {
+      const s = m.get(listOf(t) ?? -1);
+      if (!s) continue;
+      s.total += 1;
+      if (t.status === "completed") s.completed += 1;
+      else if (t.status === "in-progress") s.inProgress += 1;
+      else if (t.status === "blocked") s.blocked += 1;
+      else s.planned += 1;
+      const u = t.assigned_to?.username || t.Task_assigned_to;
+      if (u && !s._seen.has(u)) {
+        s._seen.add(u);
+        s.people.push({ username: u, photo: t.assigned_to?.photo || null });
+      }
+    }
+    return m as Map<number, ListStats>;
+  }, [displayTasks, taskLists, listOf]);
+
   const filteredTasks = useMemo(() => {
     return displayTasks.filter((t) => {
+      // 0. Only the selected to-do list
+      if (activeListId && listOf(t) !== activeListId) return false;
+
       // 1. Search filter
       if (searchTerm.trim()) {
         const query = searchTerm.toLowerCase().trim();
@@ -1200,7 +1338,7 @@ const ProjectTasks: React.FC = () => {
 
       return true;
     });
-  }, [displayTasks, searchTerm, selectedAssignee, selectedPriority]);
+  }, [displayTasks, searchTerm, selectedAssignee, selectedPriority, activeListId, listOf]);
 
   // Group filtered tasks by column
   const columnData = useMemo(() => {
@@ -1296,6 +1434,7 @@ const ProjectTasks: React.FC = () => {
         assignedTo: taskForm.assignedTo ? taskForm.assignedTo : undefined,
         attachments: attachments.map((a) => a.id),
         dueDate: taskForm.dueDate ? taskForm.dueDate : null,
+        taskList: activeListId ?? firstListId ?? undefined,
       }).unwrap();
 
       toast.success("Task created successfully!");
@@ -1365,12 +1504,14 @@ const ProjectTasks: React.FC = () => {
   // "Create Task" from the Task Board: /tasks?project=X&create=1 opens the create form once
   useEffect(() => {
     if (searchParams.get("create") !== "1") return;
+    if (!searchParams.get("list") && !firstListId) return; // wait for the lists
     handleOpenAddModal("planned");
     const next = new URLSearchParams(searchParams);
     next.delete("create");
+    if (!next.get("list") && firstListId) next.set("list", String(firstListId));
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  }, [searchParams, firstListId]);
 
   // Auto-open task modal if taskId or task is passed in URL query params (e.g. from notification click)
   const openedFromUrlRef = useRef<string | null>(null);
@@ -1380,7 +1521,7 @@ const ProjectTasks: React.FC = () => {
       openedFromUrlRef.current = null;
       return;
     }
-    if (tasks.length === 0 || openedFromUrlRef.current === targetTaskId) return;
+    if (tasks.length === 0 || openedFromUrlRef.current === targetTaskId || locationPending) return;
 
     const matched = tasks.find(
       (t) =>
@@ -1391,7 +1532,7 @@ const ProjectTasks: React.FC = () => {
       openedFromUrlRef.current = targetTaskId;
       handleOpenEditModal(matched);
     }
-  }, [searchParams, tasks]);
+  }, [searchParams, tasks, locationPending]);
 
   const handleUpdateTaskSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1757,6 +1898,163 @@ const ProjectTasks: React.FC = () => {
     </div>
   );
 
+  /* ---------- to-do list actions (shared by overview + board) ---------- */
+  const handleCreateList = async (title: string, open: boolean) => {
+    try {
+      const created = await createTaskList({ project: listsData?.project?.id ?? projectName, title }).unwrap();
+      toast.success(`"${title}" list added`);
+      if (open && created?.id) setActiveList(created.id);
+    } catch (err: any) {
+      toast.error(apiError(err, "Couldn't add the list"));
+      throw err;
+    }
+  };
+
+  const handleRenameList = async (id: number, title: string) => {
+    try {
+      await renameTaskList({ id, title }).unwrap();
+      toast.success("List renamed");
+    } catch (err: any) {
+      toast.error(apiError(err, "Couldn't rename the list"));
+      throw err;
+    }
+  };
+
+  const handleDeleteList = async (list: ITaskList, moveToTitle: string) => {
+    try {
+      const res = await deleteTaskList(list.id).unwrap();
+      if (activeListId === list.id && res?.movedTo?.id) setActiveList(res.movedTo.id);
+      toast.success(
+        (listCounts.get(list.id)?.total ?? 0) > 0
+          ? `"${list.title}" deleted — tasks moved to "${res?.movedTo?.title || moveToTitle}"`
+          : `"${list.title}" deleted`,
+      );
+      refetch();
+    } catch (err: any) {
+      toast.error(apiError(err, "Couldn't delete the list"));
+    }
+  };
+
+  /* ---------- path in the Edit Task popup: Projects / Project / List / Task ---------- */
+  // leave the open task and go up the path (skips the ?returnTo= redirect)
+  const leaveTaskTo = (target: "projects" | "lists" | "board", listId?: number | null) => {
+    wasTaskOpenRef.current = false;
+    setSelectedTask(null);
+    if (target === "projects") {
+      navigate("/task-board");
+      return;
+    }
+    const next = new URLSearchParams({ project: projectName });
+    if (target === "board" && listId) next.set("list", String(listId));
+    setSearchParams(next);
+  };
+
+  const pathTask = selectedTask ? tasks.find((t) => t.id === selectedTask.id) || selectedTask : null;
+  const pathListId = pathTask ? listOf(pathTask) : null;
+  const pathList = taskLists.find((l) => l.id === pathListId) || null;
+  const crumb =
+    "max-w-[200px] truncate text-slate-400 hover:text-primary hover:underline underline-offset-2 transition-colors cursor-pointer";
+
+  const taskPathBar = selectedTask ? (
+    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 pb-1">
+      <nav aria-label="Task location" className="flex items-center gap-1.5 text-xs font-medium min-w-0">
+        <button type="button" onClick={() => leaveTaskTo("projects")} className={crumb}>
+          Projects
+        </button>
+        <ChevronRight size={12} className="text-slate-300 shrink-0" />
+        <button type="button" onClick={() => leaveTaskTo("lists")} className={crumb} title="All to-do lists of this project">
+          {listsData?.project?.title || projectName}
+        </button>
+        <ChevronRight size={12} className="text-slate-300 shrink-0" />
+        <button
+          type="button"
+          onClick={() => leaveTaskTo("board", pathListId)}
+          className={crumb}
+          title="Open this list's board"
+        >
+          {pathList?.title || "To-do list"}
+        </button>
+        <ChevronRight size={12} className="text-slate-300 shrink-0" />
+        <span className="text-slate-700 font-semibold shrink-0">
+          {selectedTask.taskId || `#${selectedTask.id}`}
+        </span>
+      </nav>
+
+      {taskLists.length > 1 && pathListId && (
+        <ThemedDropdown<number>
+          value={null}
+          align="right"
+          ariaLabel="Move task to another to-do list"
+          placeholder={
+            <span className="inline-flex items-center gap-1.5 text-xs">
+              <ArrowRightLeft size={12} /> Move to list
+            </span>
+          }
+          options={taskLists
+            .filter((l) => l.id !== pathListId)
+            .map((l) => ({ value: l.id, label: l.title }))}
+          onChange={async (listId) => {
+            const target = taskLists.find((l) => l.id === listId);
+            try {
+              await moveTasksToList({ taskIds: [selectedTask.id], taskList: listId }).unwrap();
+              toast.success(`Moved to "${target?.title || "list"}"`);
+              refetch();
+            } catch (err: any) {
+              toast.error(apiError(err, "Couldn't move the task"));
+            }
+          }}
+        />
+      )}
+    </div>
+  ) : null;
+
+  /* ---------- a task link is being resolved ---------- */
+  if (locationPending) {
+    return (
+      <div className="w-full min-h-[60vh] grid place-items-center bg-[#fbfbfb]">
+        <div className="flex flex-col items-center gap-3 text-slate-500">
+          <CircularProgress size={26} sx={{ color: "var(--primary)" }} />
+          <span className="text-xs font-medium">Opening task…</span>
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------- level 2: the project's to-do lists ---------- */
+  if (projectName && !activeListId) {
+    const projectLogo = (boardProjects as any[]).find(
+      (p) => (p.title || "").trim().toLowerCase() === projectName.trim().toLowerCase(),
+    )?.logo_url;
+    return (
+      <TodoListsOverview
+        projectName={listsData?.project?.title || projectName}
+        logoUrl={projectLogo}
+        lists={taskLists}
+        stats={listStats}
+        canManage={canManageLists}
+        loading={isListsLoading}
+        refreshing={isManualRefreshing}
+        onBack={() => navigate("/task-board")}
+        onRefresh={async () => {
+          setIsManualRefreshing(true);
+          try {
+            await refetch();
+          } finally {
+            setIsManualRefreshing(false);
+          }
+        }}
+        onOpen={(id) => setActiveList(id, false)}
+        onCreate={(title) => handleCreateList(title, false)}
+        onRename={handleRenameList}
+        onDelete={handleDeleteList}
+        getImageUrl={getImageUrl}
+        getAvatarBg={getAvatarBg}
+        getInitials={getInitials}
+      />
+    );
+  }
+
+  /* ---------- level 3: the selected list's task board ---------- */
   return (
     <div className="w-full min-h-screen flex flex-col p-5 overflow-y-auto min-h-0 gap-3.5 bg-[#fbfbfb] scrollbar-hide [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
       {/* 1. Header Section: Breadcrumbs + Project Title + Create Task Button */}
@@ -1770,8 +2068,16 @@ const ProjectTasks: React.FC = () => {
             Projects
           </button>
           <span>/</span>
-          <span className="text-slate-700 font-semibold">
+          <button
+            onClick={goToListsOverview}
+            title="All to-do lists of this project"
+            className="hover:text-primary transition-colors cursor-pointer truncate max-w-[220px]"
+          >
             {projectName || "Tasks"}
+          </button>
+          <span>/</span>
+          <span className="text-slate-700 font-semibold truncate max-w-[220px]">
+            {activeList?.title || "…"}
           </span>
         </div>
 
@@ -1779,10 +2085,10 @@ const ProjectTasks: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mt-0.5">
           <div>
             <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
-              {projectName || "Project Tasks"}
+              {activeList?.title || projectName || "Project Tasks"}
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              Drag and drop cards between columns to change status.
+              {projectName} · drag cards between columns to change status.
             </p>
           </div>
 
@@ -1946,7 +2252,7 @@ const ProjectTasks: React.FC = () => {
         isCreateMgmtAssignee, isCreateUnassigned, setIsCreateUnassigned, Check, ChevronDown, CircularProgress, STATUS_OPTIONS, Search, TaskAttachmentUpload, X, assigneeSearchQuery, attachments, estimatedHours, estimatedMinutes, extractEmployeePhotoUrl, filteredProjectEmployees, getAvatarBg, getInitials, handleCreateTaskSubmit, isAddModalOpen, isAdmin, isAssigneeDropdownOpen, isCreating, isProjectsLoading, isUploadingAttachments, modalTargetStatus, projectAssignedEmployees, projectName, renderCreatePriorityDropdown, selectedEmployeeObj, setAssigneeSearchQuery, setAttachments, setEstimatedHours, setEstimatedMinutes, setIsAddModalOpen, setIsAssigneeDropdownOpen, setIsCreatePriorityDropdownOpen, setIsUploadingAttachments, setModalTargetStatus, setTaskForm, taskForm
       }} />
 
-      <EditTaskModal {...{ isEditMgmtAssignee, isEditUnassigned, setIsEditUnassigned, Check, ChevronDown, CircularProgress, Paperclip, STATUS_OPTIONS, Search, TaskAttachmentUpload, X, activityTab, attachments, commentAttachments, commentComposerRef, commentFileInputRef, completeHistory, currentUserName, currentUserPhoto, editAssigneeSearchQuery, editAttachments, editEstimatedHours, editEstimatedMinutes, editFilteredProjectEmployees, editSelectedEmployeeObj, editTaskForm, extractEmployeePhotoUrl, formatHistoryTime, getAvatarBg, getImageUrl, getInitials, handleAddComment, handleDeleteTask, isDeleting, mentionableUsers, handleUpdateTaskSubmit, handleUploadCommentPhotos, commentUploadingCount, isAdmin, isCommentExpanded, isCommentsLoading, isEditAssigneeDropdownOpen, isEditUploadingAttachments, isPostingComment, isProjectsLoading, isUpdating, isUploadingCommentPhoto, newCommentText, projectAssignedEmployees, selectedTask, setActivityTab, setCommentAttachments, setEditAssigneeSearchQuery, setEditAttachments, setEditEstimatedHours, setEditEstimatedMinutes, setEditTaskForm, setIsCommentFocused, setIsEditAssigneeDropdownOpen, setIsEditUploadingAttachments, setNewCommentText, setSelectedTask, viewAttachmentPreview, setViewAttachmentPreview, taskCommentsList }} />
+      <EditTaskModal {...{ pathBar: taskPathBar, isEditMgmtAssignee, isEditUnassigned, setIsEditUnassigned, Check, ChevronDown, CircularProgress, Paperclip, STATUS_OPTIONS, Search, TaskAttachmentUpload, X, activityTab, attachments, commentAttachments, commentComposerRef, commentFileInputRef, completeHistory, currentUserName, currentUserPhoto, editAssigneeSearchQuery, editAttachments, editEstimatedHours, editEstimatedMinutes, editFilteredProjectEmployees, editSelectedEmployeeObj, editTaskForm, extractEmployeePhotoUrl, formatHistoryTime, getAvatarBg, getImageUrl, getInitials, handleAddComment, handleDeleteTask, isDeleting, mentionableUsers, handleUpdateTaskSubmit, handleUploadCommentPhotos, commentUploadingCount, isAdmin, isCommentExpanded, isCommentsLoading, isEditAssigneeDropdownOpen, isEditUploadingAttachments, isPostingComment, isProjectsLoading, isUpdating, isUploadingCommentPhoto, newCommentText, projectAssignedEmployees, selectedTask, setActivityTab, setCommentAttachments, setEditAssigneeSearchQuery, setEditAttachments, setEditEstimatedHours, setEditEstimatedMinutes, setEditTaskForm, setIsCommentFocused, setIsEditAssigneeDropdownOpen, setIsEditUploadingAttachments, setNewCommentText, setSelectedTask, viewAttachmentPreview, setViewAttachmentPreview, taskCommentsList }} />
 
       {/* Lightbox Preview Modal for Task Details (Closes on backdrop click) */}
       {viewAttachmentPreview && (

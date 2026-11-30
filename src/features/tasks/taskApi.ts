@@ -65,7 +65,29 @@ export interface IProjectTaskItem {
   commentCount?: number;
   commentsCount?: number;
   comments?: any[];
+  /** to-do list the task belongs to (null = not placed yet -> first list) */
+  taskListId?: number | null;
+}
 
+export interface ITaskList {
+  id: number;
+  title: string;
+  position: number;
+  taskCount: number;
+  completedCount: number;
+}
+
+export interface ITaskLocation {
+  task: { id: number; taskId: string | null; title: string };
+  project: { id: number; title: string };
+  taskList: { id: number; title: string } | null;
+}
+
+export interface ITaskListsResponse {
+  project: { id: number; title: string } | null;
+  /** HR / Management / Admin can add, rename and delete lists */
+  canManage: boolean;
+  lists: ITaskList[];
 }
 
 export interface ITaskAssignedToday {
@@ -86,6 +108,8 @@ export interface ICreateTaskPayload {
   priority?: "low" | "medium" | "high";
   dueDate?: string | null;
   attachments?: number[];
+  /** to-do list to put the task in */
+  taskList?: number | null;
 }
 
 export interface IUpdateTaskPayload {
@@ -192,7 +216,7 @@ export interface ITaskManualTime {
 }
 
 export const enhancedTaskApi = baseApi.enhanceEndpoints({
-  addTagTypes: ["Tasks", "TaskComments", "TaskOvertimes", "TaskManualTime", "TaskBoard"],
+  addTagTypes: ["Tasks", "TaskComments", "TaskOvertimes", "TaskManualTime", "TaskBoard", "TaskLists"],
 });
 
 export const taskApi = enhancedTaskApi.injectEndpoints({
@@ -256,7 +280,47 @@ export const taskApi = enhancedTaskApi.injectEndpoints({
         method: ApiMethodType.post,
         body: { data },
       }),
-      invalidatesTags: ["Tasks", "TaskOvertimes"],
+      invalidatesTags: ["Tasks", "TaskOvertimes", "TaskLists"],
+    }),
+
+    /* ---------- To-do lists inside a project ---------- */
+    getTaskLists: builder.query<ITaskListsResponse, { project: string }>({
+      query: ({ project }) => ({
+        url: endpoints.taskLists,
+        method: ApiMethodType.get,
+        params: { project },
+      }),
+      transformResponse: (r: any): ITaskListsResponse => ({
+        project: r?.project || null,
+        canManage: !!r?.canManage,
+        lists: Array.isArray(r?.lists) ? r.lists : [],
+      }),
+      providesTags: ["TaskLists"],
+    }),
+    /** where a task lives (project + to-do list), from its id or key like XYZS-96 */
+    locateTask: builder.query<ITaskLocation, string>({
+      query: (task) => ({ url: endpoints.locateTask, method: ApiMethodType.get, params: { task } }),
+      providesTags: ["TaskLists"],
+    }),
+    createTaskList: builder.mutation<ITaskList, { project: string | number; title: string }>({
+      query: (data) => ({ url: endpoints.taskLists, method: ApiMethodType.post, body: { data } }),
+      invalidatesTags: ["TaskLists"],
+    }),
+    renameTaskList: builder.mutation<{ id: number; title: string }, { id: number; title: string }>({
+      query: ({ id, title }) => ({
+        url: endpoints.taskList(id),
+        method: ApiMethodType.PUT,
+        body: { data: { title } },
+      }),
+      invalidatesTags: ["TaskLists"],
+    }),
+    deleteTaskList: builder.mutation<{ id: number; movedTo: { id: number; title: string } | null }, number>({
+      query: (id) => ({ url: endpoints.taskList(id), method: ApiMethodType.delete }),
+      invalidatesTags: ["TaskLists", "Tasks"],
+    }),
+    moveTasksToList: builder.mutation<any, { taskIds: number[]; taskList: number }>({
+      query: (data) => ({ url: endpoints.moveTasksToList, method: ApiMethodType.PUT, body: { data } }),
+      invalidatesTags: ["TaskLists", "Tasks"],
     }),
 
     // 4. Update Task
@@ -480,6 +544,12 @@ export const {
   useLazyGetTodayTasksQuery,
   useGetProjectTasksQuery,
   useLazyGetProjectTasksQuery,
+  useGetTaskListsQuery,
+  useLocateTaskQuery,
+  useCreateTaskListMutation,
+  useRenameTaskListMutation,
+  useDeleteTaskListMutation,
+  useMoveTasksToListMutation,
   useCreateTaskMutation,
   useUpdateTaskMutation,
   useDeleteTaskMutation,
