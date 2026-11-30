@@ -67,6 +67,8 @@ export interface IProjectTaskItem {
   comments?: any[];
   /** to-do list the task belongs to (null = not placed yet -> first list) */
   taskListId?: number | null;
+  /** user ids told (bell + email) when the task is completed */
+  notifyUsers?: number[];
 }
 
 export interface ITaskList {
@@ -110,6 +112,8 @@ export interface ICreateTaskPayload {
   attachments?: number[];
   /** to-do list to put the task in */
   taskList?: number | null;
+  /** user ids told when the task is completed */
+  notifyUsers?: number[];
 }
 
 export interface IUpdateTaskPayload {
@@ -124,6 +128,7 @@ export interface IUpdateTaskPayload {
   dueDate?: string | null;
     assignedTo?: number | string | null;
     attachments?: number[];
+    notifyUsers?: number[];
   };
 }
 

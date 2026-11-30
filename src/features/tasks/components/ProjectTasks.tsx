@@ -4,6 +4,7 @@ import CreateTaskModal from "./CreateTaskModal";
 import EditTaskModal from "./EditTaskModal";
 import ProjectKanbanBoard from "./ProjectKanbanBoard";
 import TodoListsOverview, { type ListStats } from "./TodoListsOverview";
+import NotifyWhenDone from "./NotifyWhenDone";
 import type { ITaskList } from "../taskApi";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -737,6 +738,9 @@ const ProjectTasks: React.FC = () => {
   const [selectedAssignee, setSelectedAssignee] = useState<string | null>(null);
   const [selectedPriority, setSelectedPriority] = useState<string>("all");
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
+  // "Notify when done" people for the create / edit forms
+  const [createNotifyIds, setCreateNotifyIds] = useState<number[]>([]);
+  const [editNotifyIds, setEditNotifyIds] = useState<number[]>([]);
 
   // Modal State for Add Task
   const [isCreateUnassigned, setIsCreateUnassigned] = useState(true);
@@ -1372,6 +1376,7 @@ const ProjectTasks: React.FC = () => {
   // Handlers
   const handleOpenAddModal = (status: TaskStatus) => {
     setModalTargetStatus(status);
+    setCreateNotifyIds([]);
     setTaskForm({
       title: "",
       description: "",
@@ -1435,6 +1440,7 @@ const ProjectTasks: React.FC = () => {
         attachments: attachments.map((a) => a.id),
         dueDate: taskForm.dueDate ? taskForm.dueDate : null,
         taskList: activeListId ?? firstListId ?? undefined,
+        notifyUsers: createNotifyIds,
       }).unwrap();
 
       toast.success("Task created successfully!");
@@ -1453,6 +1459,7 @@ const ProjectTasks: React.FC = () => {
 
   const handleOpenEditModal = (task: IProjectTaskItem) => {
     setSelectedTask(task);
+    setEditNotifyIds(Array.isArray(task.notifyUsers) ? task.notifyUsers.map(Number) : []);
     const assignedId =
       task.assigned_to?.id ||
       projectAssignedEmployees.find(
@@ -1615,6 +1622,7 @@ const ProjectTasks: React.FC = () => {
           assignedTo: editTaskForm.assignedTo ? editTaskForm.assignedTo : null,
           attachments: editAttachments.map((a) => a.id),
           dueDate: editTaskForm.dueDate ? editTaskForm.dueDate : null,
+          notifyUsers: editNotifyIds,
         },
       }).unwrap();
 
@@ -2249,10 +2257,26 @@ const ProjectTasks: React.FC = () => {
       />
 
       <CreateTaskModal {...{
+        notifyField: (
+          <NotifyWhenDone
+            value={createNotifyIds}
+            onChange={setCreateNotifyIds}
+            people={projectEndpointEmployees}
+            excludeId={taskForm.assignedTo || null}
+          />
+        ),
         isCreateMgmtAssignee, isCreateUnassigned, setIsCreateUnassigned, Check, ChevronDown, CircularProgress, STATUS_OPTIONS, Search, TaskAttachmentUpload, X, assigneeSearchQuery, attachments, estimatedHours, estimatedMinutes, extractEmployeePhotoUrl, filteredProjectEmployees, getAvatarBg, getInitials, handleCreateTaskSubmit, isAddModalOpen, isAdmin, isAssigneeDropdownOpen, isCreating, isProjectsLoading, isUploadingAttachments, modalTargetStatus, projectAssignedEmployees, projectName, renderCreatePriorityDropdown, selectedEmployeeObj, setAssigneeSearchQuery, setAttachments, setEstimatedHours, setEstimatedMinutes, setIsAddModalOpen, setIsAssigneeDropdownOpen, setIsCreatePriorityDropdownOpen, setIsUploadingAttachments, setModalTargetStatus, setTaskForm, taskForm
       }} />
 
-      <EditTaskModal {...{ pathBar: taskPathBar, isEditMgmtAssignee, isEditUnassigned, setIsEditUnassigned, Check, ChevronDown, CircularProgress, Paperclip, STATUS_OPTIONS, Search, TaskAttachmentUpload, X, activityTab, attachments, commentAttachments, commentComposerRef, commentFileInputRef, completeHistory, currentUserName, currentUserPhoto, editAssigneeSearchQuery, editAttachments, editEstimatedHours, editEstimatedMinutes, editFilteredProjectEmployees, editSelectedEmployeeObj, editTaskForm, extractEmployeePhotoUrl, formatHistoryTime, getAvatarBg, getImageUrl, getInitials, handleAddComment, handleDeleteTask, isDeleting, mentionableUsers, handleUpdateTaskSubmit, handleUploadCommentPhotos, commentUploadingCount, isAdmin, isCommentExpanded, isCommentsLoading, isEditAssigneeDropdownOpen, isEditUploadingAttachments, isPostingComment, isProjectsLoading, isUpdating, isUploadingCommentPhoto, newCommentText, projectAssignedEmployees, selectedTask, setActivityTab, setCommentAttachments, setEditAssigneeSearchQuery, setEditAttachments, setEditEstimatedHours, setEditEstimatedMinutes, setEditTaskForm, setIsCommentFocused, setIsEditAssigneeDropdownOpen, setIsEditUploadingAttachments, setNewCommentText, setSelectedTask, viewAttachmentPreview, setViewAttachmentPreview, taskCommentsList }} />
+      <EditTaskModal {...{ pathBar: taskPathBar,
+        notifyField: (
+          <NotifyWhenDone
+            value={editNotifyIds}
+            onChange={setEditNotifyIds}
+            people={projectEndpointEmployees}
+            excludeId={editTaskForm.assignedTo || null}
+          />
+        ), isEditMgmtAssignee, isEditUnassigned, setIsEditUnassigned, Check, ChevronDown, CircularProgress, Paperclip, STATUS_OPTIONS, Search, TaskAttachmentUpload, X, activityTab, attachments, commentAttachments, commentComposerRef, commentFileInputRef, completeHistory, currentUserName, currentUserPhoto, editAssigneeSearchQuery, editAttachments, editEstimatedHours, editEstimatedMinutes, editFilteredProjectEmployees, editSelectedEmployeeObj, editTaskForm, extractEmployeePhotoUrl, formatHistoryTime, getAvatarBg, getImageUrl, getInitials, handleAddComment, handleDeleteTask, isDeleting, mentionableUsers, handleUpdateTaskSubmit, handleUploadCommentPhotos, commentUploadingCount, isAdmin, isCommentExpanded, isCommentsLoading, isEditAssigneeDropdownOpen, isEditUploadingAttachments, isPostingComment, isProjectsLoading, isUpdating, isUploadingCommentPhoto, newCommentText, projectAssignedEmployees, selectedTask, setActivityTab, setCommentAttachments, setEditAssigneeSearchQuery, setEditAttachments, setEditEstimatedHours, setEditEstimatedMinutes, setEditTaskForm, setIsCommentFocused, setIsEditAssigneeDropdownOpen, setIsEditUploadingAttachments, setNewCommentText, setSelectedTask, viewAttachmentPreview, setViewAttachmentPreview, taskCommentsList }} />
 
       {/* Lightbox Preview Modal for Task Details (Closes on backdrop click) */}
       {viewAttachmentPreview && (

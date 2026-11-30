@@ -16,6 +16,7 @@ import {
   CalendarDays,
   CheckCheck,
   CheckCircle2,
+  AlarmClock,
   ChevronRight,
   ClipboardList,
   Megaphone,
@@ -68,6 +69,9 @@ const getNotificationDestination = (
   ) {
     return "/handbook";
   }
+
+  // 3a. Daily deadline digest covers several tasks -> My Tasks
+  if (type === "task_deadline") return "/task-board?view=mytasks";
 
   // 3. Task notifications (e.g. "New Task Assigned", "task_assigned", etc.)
   if (
@@ -165,7 +169,7 @@ const getNotificationDestination = (
 
 /* ---------------- presentation helpers ---------------- */
 
-type NotifKind = "mention" | "comment" | "task" | "leave_ok" | "leave_no" | "leave_new" | "handbook" | "announcement" | "alert" | "other";
+type NotifKind = "mention" | "comment" | "done" | "deadline" | "task" | "leave_ok" | "leave_no" | "leave_new" | "handbook" | "announcement" | "alert" | "other";
 
 const kindOf = (item: any): NotifKind => {
   const type = String(item?.notificationType || item?.type || "").toLowerCase();
@@ -173,6 +177,8 @@ const kindOf = (item: any): NotifKind => {
   if (type === "no_task_alert" || title.includes("alert")) return "alert";
   if (type === "task_mention" || title.includes("mention")) return "mention";
   if (type === "task_comment" || title.includes("comment")) return "comment";
+  if (type === "task_completed") return "done";
+  if (type === "task_deadline") return "deadline";
   if (type.includes("task") || title.includes("task")) return "task";
   if (type === "leave_approved" || title.includes("approved")) return "leave_ok";
   if (type === "leave_declined" || title.includes("declined") || title.includes("rejected")) return "leave_no";
@@ -185,6 +191,8 @@ const kindOf = (item: any): NotifKind => {
 const KIND_STYLE: Record<NotifKind, { Icon: React.ElementType; cls: string; label: string }> = {
   mention: { Icon: AtSign, cls: "bg-fuchsia-50 text-fuchsia-600", label: "Mention" },
   comment: { Icon: MessageSquare, cls: "bg-sky-50 text-sky-600", label: "Comment" },
+  done: { Icon: CheckCircle2, cls: "bg-emerald-50 text-emerald-600", label: "Done" },
+  deadline: { Icon: AlarmClock, cls: "bg-rose-50 text-rose-600", label: "Deadline" },
   task: { Icon: ClipboardList, cls: "bg-primary-20 text-primary", label: "Task" },
   leave_ok: { Icon: CheckCircle2, cls: "bg-emerald-50 text-emerald-600", label: "Leave" },
   leave_no: { Icon: XCircle, cls: "bg-rose-50 text-rose-600", label: "Leave" },
