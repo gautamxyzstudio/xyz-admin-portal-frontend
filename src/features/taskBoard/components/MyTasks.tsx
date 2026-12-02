@@ -25,7 +25,7 @@ const formatDate = (d: string | null) => {
 const STATUS_STYLE: Record<TaskStatus, { label: string; cls: string }> = {
   planned: { label: "Planned", cls: "bg-sky-50 text-sky-700" },
   "in-progress": { label: "In Progress", cls: "bg-amber-50 text-amber-700" },
-  blocked: { label: "Blocked", cls: "bg-red-50 text-red-700" },
+  blocked: { label: "Waiting for approval", cls: "bg-red-50 text-red-700" },
   completed: { label: "Completed", cls: "bg-emerald-50 text-emerald-700" },
 };
 

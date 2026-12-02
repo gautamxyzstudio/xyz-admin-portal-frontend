@@ -1,3 +1,4 @@
+import type { ISubtask } from "./components/SubtaskChecklist";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { endpoints } from "../../api/endpoints";
 import { baseApi } from "../../state/baseApi";
@@ -69,6 +70,12 @@ export interface IProjectTaskItem {
   taskListId?: number | null;
   /** user ids told (bell + email) when the task is completed */
   notifyUsers?: number[];
+  /** checklist of subtasks */
+  subtasks?: ISubtask[];
+  /** repeat schedule: daily / weekdays / weekly / monthly (null = no repeat) */
+  recurrence?: string | null;
+  /** set when this task is a copy made by a recurring task */
+  recurringSource?: number | null;
 }
 
 export interface ITaskList {
@@ -114,6 +121,8 @@ export interface ICreateTaskPayload {
   taskList?: number | null;
   /** user ids told when the task is completed */
   notifyUsers?: number[];
+  subtasks?: ISubtask[];
+  recurrence?: string;
 }
 
 export interface IUpdateTaskPayload {
@@ -129,6 +138,8 @@ export interface IUpdateTaskPayload {
     assignedTo?: number | string | null;
     attachments?: number[];
     notifyUsers?: number[];
+    subtasks?: ISubtask[];
+    recurrence?: string;
   };
 }
 

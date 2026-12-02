@@ -25,6 +25,15 @@ export const leavesApi = enhancedLeavesApi.injectEndpoints({
       }),
       invalidatesTags: ["Leaves"],
     }),
+    // Admin / HR / Management: add an approved leave for an employee (any date)
+    hrAddLeave: builder.mutation<any, IApplyLeaveArgs>({
+      query: (data) => ({
+        url: endpoints.hrAddLeave,
+        method: ApiMethodType.post,
+        body: data,
+      }),
+      invalidatesTags: ["Leaves", "LeaveBalance"],
+    }),
     getUserLeaves: builder.query<
       {
         data: ILeave[];
@@ -225,6 +234,7 @@ export const leavesApi = enhancedLeavesApi.injectEndpoints({
 });
 
 export const {
+  useHrAddLeaveMutation,
   useApplyLeaveMutation,
   useApproveLeaveMutation,
   useRejectLeaveMutation,

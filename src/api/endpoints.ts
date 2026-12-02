@@ -1,3 +1,5 @@
+import { BLOG_REGIONS, type BlogRegion } from "../features/blogs/blogRegion";
+
 export const baseUrl = import.meta.env.VITE_API_BASE_URL;
 
 export const endpoints = {
@@ -137,6 +139,7 @@ export const endpoints = {
     return url;
   },
   applyLeave: `${baseUrl}/api/leave-statuses`,
+  hrAddLeave: `${baseUrl}/api/leave-statuses/hr-add-leave`,
   getUserLeaves: `${baseUrl}/api/leave-statuses/my-leaves`,
   getUserALlLeaves: (page: number, username?: string) => {
     let url = `${baseUrl}/api/leave-statuses/my-leaves?page=${page}&pageSize=10`;
@@ -180,12 +183,15 @@ export const endpoints = {
   patchHoliday: (id: number | string) => `${baseUrl}/api/holiday-lists/${id}`,
 
   // Blogs
-  getBlogsList: (page?: number) =>
-    `${baseUrl}/api/add-blogs?populate=*&sort=id:desc&pagination[page]=${page ?? 1}&pagination[pageSize]=10`,
-  postBlogs: `${baseUrl}/api/add-blogs`,
-  editBlogs: (id: number | string) =>
-    `${baseUrl}/api/add-blogs/${id}?populate=*`,
-  deleteBlogs: (id: number | string) => `${baseUrl}/api/add-blogs/${id}`,
+  // region: "india" -> /api/add-blogs (xyz.studio), "canada" -> /api/add-blogs-ca (thexyzstudio.ca)
+  getBlogsList: (page?: number, region: BlogRegion = "india") =>
+    `${baseUrl}/api/${BLOG_REGIONS[region].apiPath}?populate=*&sort=id:desc&pagination[page]=${page ?? 1}&pagination[pageSize]=10`,
+  postBlogs: (region: BlogRegion = "india") =>
+    `${baseUrl}/api/${BLOG_REGIONS[region].apiPath}`,
+  editBlogs: (id: number | string, region: BlogRegion = "india") =>
+    `${baseUrl}/api/${BLOG_REGIONS[region].apiPath}/${id}?populate=*`,
+  deleteBlogs: (id: number | string, region: BlogRegion = "india") =>
+    `${baseUrl}/api/${BLOG_REGIONS[region].apiPath}/${id}`,
 
   // Documents
   getDocuments: `${baseUrl}/api/documents?populate=*&sort=id`,

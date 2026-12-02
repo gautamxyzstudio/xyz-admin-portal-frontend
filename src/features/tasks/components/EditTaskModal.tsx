@@ -369,6 +369,12 @@ const EditTaskModal: React.FC<Props> = (props) => {
                 />
               </div>
 
+              {/* Subtasks checklist */}
+              {props.subtasksField}
+
+              {/* Repeat (recurring task) */}
+              {props.repeatField}
+
               {/* Status Segmented Pills */}
               <div>
                 <label className="text-xs font-semibold text-slate-800 block mb-1.5">

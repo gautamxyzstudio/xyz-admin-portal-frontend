@@ -5,7 +5,8 @@ import { Autocomplete, TextField, Dialog } from "@mui/material";
 import TimePickerInput from "../../../../shared/components/timepickerinput/TimePickerInput.js";
 import { Controller, useForm } from "react-hook-form";
 import dayjs from "dayjs";
-import { useApplyLeaveMutation } from "../../leavesApi.js";
+import { useApplyLeaveMutation, useHrAddLeaveMutation } from "../../leavesApi.js";
+import { useGetActiveEmployeesQuery } from "../../../allTasks/allTaskApi.js";
 import { userInState } from "../../../auth/authSlice.js";
 import { useSelector } from "react-redux";
 import {
@@ -31,20 +32,31 @@ type LeaveForm = {
   startTime: dayjs.Dayjs | null;
   startDate: dayjs.Dayjs;
   endDate: dayjs.Dayjs;
+  employee: { id: number; name?: string | null } | null;
 };
 
 const CreateLeaveDialog = ({
   open,
   onClose,
   onSuccess,
+  forEmployee = false,
 }: {
   open: boolean;
   onSuccess: () => void;
   onClose: () => void;
+  /** Admin / HR mode: pick an employee, any date (past or upcoming), saved as approved */
+  forEmployee?: boolean;
 }) => {
   const user = useSelector(userInState);
   const { setIsLoading } = useLoadingWrapper();
   const [applyLeave] = useApplyLeaveMutation();
+  const [hrAddLeave] = useHrAddLeaveMutation();
+  const { data: activeEmployees = [] } = useGetActiveEmployeesQuery(undefined, {
+    skip: !forEmployee,
+  });
+  const employeeOptions = activeEmployees
+    .filter((e: any) => e?.id)
+    .map((e: any) => ({ id: Number(e.id), name: e.name || e.username || `User ${e.id}` }));
 
   const leaveCategories = ["Full Day", "Half Day", "Short Leave"] as const;
   const halfDay = ["First Half", "Second Half"] as const;
@@ -72,6 +84,7 @@ const CreateLeaveDialog = ({
       startTime: null,
       startDate: dayjs(),
       endDate: dayjs(),
+      employee: null,
     },
   });
 
@@ -81,9 +94,14 @@ const CreateLeaveDialog = ({
   // Handle leave apply
   const handleApplyLeave = async (data: LeaveForm) => {
     if (!user) return;
+    if (forEmployee && !data.employee?.id) {
+      toast.error("Please choose an employee");
+      return;
+    }
     try {
       setIsLoading(true);
-      const response = await applyLeave({
+      const submit = forEmployee ? hrAddLeave : applyLeave;
+      const response = await submit({
         data: {
           start_date:
             data.leaveCategory === "Half Day" ||
@@ -98,7 +116,7 @@ const CreateLeaveDialog = ({
                 : formatDateToMMDDYYYY(data.endDate.toDate())
               : formatDateToMMDDYYYY(data.endDate.toDate()),
 
-          status: "pending",
+          status: forEmployee ? "approved" : "pending",
           decline_reason: "",
           description: data.description,
           title: data.title,
@@ -123,16 +141,26 @@ const CreateLeaveDialog = ({
                 ? "first_half"
                 : "second_half"
               : null,
-          user: user.id.toString(),
+          user: forEmployee
+            ? String(data.employee?.id)
+            : user.id.toString(),
         },
       }).unwrap();
       if (response) {
-        toast.success("Leave applied successfully");
+        toast.success(
+          forEmployee
+            ? `Leave added for ${data.employee?.name ?? "employee"}`
+            : "Leave applied successfully",
+        );
         onSuccess();
         reset();
       }
     } catch (error: any) {
-      toast.error(error?.message ?? "Failed to apply leave");
+      toast.error(
+        error?.data?.error?.message ??
+          error?.message ??
+          (forEmployee ? "Failed to add leave" : "Failed to apply leave"),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -157,9 +185,45 @@ const CreateLeaveDialog = ({
       }}
     >
       <CustomBox customClasses="p-6 flex   flex-col gap-y-3">
-        <h4 className="text-xl font-semibold">Apply Leave</h4>
+        <h4 className="text-xl font-semibold">
+          {forEmployee ? "Add Leave for Employee" : "Apply Leave"}
+        </h4>
+        {forEmployee && (
+          <p className="text-sm text-black-50 -mt-1">
+            For leave the employee didn't apply for on the portal. Any date, past
+            or upcoming. It's saved as approved and deducted from their balance.
+          </p>
+        )}
         <LinearGradient customClasses=" " />
         <div className="flex w-full max-w-2xl flex-col gap-6 mt-2">
+          {/* Employee (Admin / HR mode) */}
+          {forEmployee && (
+            <Controller
+              control={control}
+              name="employee"
+              rules={{ required: "Employee is required" }}
+              render={({ field, fieldState }) => (
+                <Autocomplete
+                  fullWidth
+                  disablePortal
+                  options={employeeOptions}
+                  value={field.value}
+                  onChange={(_, value) => field.onChange(value)}
+                  getOptionLabel={(o) => o?.name ?? ""}
+                  isOptionEqualToValue={(a, b) => a.id === b.id}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Employee"
+                      variant="outlined"
+                      error={Boolean(fieldState.error)}
+                      helperText={fieldState.error?.message}
+                    />
+                  )}
+                />
+              )}
+            />
+          )}
           {/* Title */}
           <Controller
             control={control}
@@ -251,7 +315,7 @@ const CreateLeaveDialog = ({
                     <PickerInput
                       label="Start Date"
                       value={field.value}
-                      disablePast
+                      disablePast={!forEmployee}
                       setValue={field.onChange}
                       errorMessage={getError(errors.date)}
                       disableTyping
@@ -326,7 +390,7 @@ const CreateLeaveDialog = ({
                 }}
                 render={({ field }) => (
                   <PickerInput
-                    disablePast
+                    disablePast={!forEmployee}
                     label="Start Date"
                     value={field.value}
                     setValue={field.onChange}
@@ -393,12 +457,12 @@ const CreateLeaveDialog = ({
           <div className="flex flex-row items-start justify-end w-full gap-x-3">
             <CustomButton
               type="submit"
-              label="Apply Leave"
+              label={forEmployee ? "Add Leave" : "Apply Leave"}
               onClick={handleSubmit(handleApplyLeave)}
               buttonStyle="primary"
             />
             <CustomButton
-              label="Cancel Leave"
+              label={forEmployee ? "Cancel" : "Cancel Leave"}
               onClick={() => {
                 reset();
 

@@ -10,7 +10,10 @@ import {
   Paperclip,
   MessageSquare,
   Calendar,
+  ListChecks,
+  Repeat,
 } from "lucide-react";
+import { REPEAT_LABELS } from "./RepeatPicker";
 import type { IProjectTaskItem, TaskStatus } from "../taskApi";
 import { type IUploadedAttachment, isImageAttachment } from "../utils/taskAttachmentUtils";
 import { htmlToText } from "../../../utils/richText";
@@ -572,6 +575,33 @@ const ProjectKanbanBoard: React.FC<ProjectKanbanBoardProps> = ({
                                 />
                                 <span>{taskAttachments.length}</span>
                               </span>
+
+                              {/* Repeat indicator - recurring tasks only */}
+                              {task.recurrence && REPEAT_LABELS[task.recurrence] && (
+                                <span
+                                  className="inline-flex items-center text-[11px] text-primary font-medium ml-1"
+                                  title={REPEAT_LABELS[task.recurrence]}
+                                >
+                                  <Repeat size={11} />
+                                </span>
+                              )}
+
+                              {/* Subtasks progress - only when the task has subtasks */}
+                              {Array.isArray(task.subtasks) && task.subtasks.length > 0 && (() => {
+                                const done = task.subtasks.filter((s) => s.done).length;
+                                const all = task.subtasks.length;
+                                return (
+                                  <span
+                                    className={`inline-flex items-center gap-0.5 text-[11px] font-medium ml-1 ${
+                                      done === all ? "text-emerald-600" : "text-slate-400"
+                                    }`}
+                                    title={`${done} of ${all} subtasks done`}
+                                  >
+                                    <ListChecks size={11} />
+                                    <span>{done}/{all}</span>
+                                  </span>
+                                );
+                              })()}
 
                               {/* Comments indicator - always show even if 0 */}
                               <span

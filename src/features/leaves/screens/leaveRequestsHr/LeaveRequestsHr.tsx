@@ -15,6 +15,7 @@ import type { ILeaveRequest } from "../../leaves.types";
 import LeaveRequestDialog from "../../components/leaveRequestsDialog/LeaveRequestDialog";
 import CustomButton from "../../../../components/CustomButton/CustomButton";
 import { useNavigate } from "react-router";
+import CreateLeaveDialog from "../../components/createLeaveDialog/CreateLeaveDialog";
 
 const LeaveRequestsHr = ({
   onLeaveActionSuccess,
@@ -23,6 +24,7 @@ const LeaveRequestsHr = ({
 }) => {
   const dispatch = useDispatch();
   const [openModal, setOpenModal] = useState<boolean>(false);
+  const [openAddLeave, setOpenAddLeave] = useState<boolean>(false);
   const [leaveReqData, setLeaveReqData] = useState<ILeaveRequest | null>();
   const navigate = useNavigate()
   /* ===================== API ===================== */
@@ -113,11 +115,18 @@ const LeaveRequestsHr = ({
                   )} New Requests`}
             </span>
           </div>
-          <CustomButton
-            label="Leave Balances"
-            onClick={() => navigate('/all-leaves/leave-balance')}
-            buttonStyle="primary"
-          />
+          <div className="flex flex-row items-center gap-x-3">
+            <CustomButton
+              label="Add Leave"
+              onClick={() => setOpenAddLeave(true)}
+              buttonStyle="secondary"
+            />
+            <CustomButton
+              label="Leave Balances"
+              onClick={() => navigate('/all-leaves/leave-balance')}
+              buttonStyle="primary"
+            />
+          </div>
         </div>
         <div className="w-full h-60">
           <CustomDataTable
@@ -131,6 +140,16 @@ const LeaveRequestsHr = ({
           />
         </div>
       </CustomBox>
+
+      <CreateLeaveDialog
+        forEmployee
+        open={openAddLeave}
+        onClose={() => setOpenAddLeave(false)}
+        onSuccess={() => {
+          setOpenAddLeave(false);
+          refetchLeaveList();
+        }}
+      />
 
       {leaveReqData && (
         <LeaveRequestDialog

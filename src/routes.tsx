@@ -122,6 +122,10 @@ export const getRoutes = (
             iconFill: Icons.BLOG_FILL,
             route: "/blog",
             permissions: ["Admin", "Employee", "Hr", "Management"],
+            children: [
+              { name: "India", key: "blog-india", region: "india" },
+              { name: "Canada", key: "blog-canada", region: "canada" },
+            ],
           },
         ]
       : []),

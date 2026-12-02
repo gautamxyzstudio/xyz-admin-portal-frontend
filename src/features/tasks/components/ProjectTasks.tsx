@@ -5,6 +5,8 @@ import EditTaskModal from "./EditTaskModal";
 import ProjectKanbanBoard from "./ProjectKanbanBoard";
 import TodoListsOverview, { type ListStats } from "./TodoListsOverview";
 import NotifyWhenDone from "./NotifyWhenDone";
+import SubtaskChecklist, { type ISubtask } from "./SubtaskChecklist";
+import RepeatPicker, { type RepeatValue } from "./RepeatPicker";
 import type { ITaskList } from "../taskApi";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -84,7 +86,7 @@ const COLUMNS: {
     },
     {
       id: "blocked",
-      label: "Blocked",
+      label: "Waiting for approval",
       dotColor: "bg-rose-500",
       badgeBg: "bg-rose-50",
       badgeText: "text-rose-600",
@@ -536,7 +538,7 @@ const STATUS_OPTIONS: {
     },
     {
       id: "blocked",
-      label: "Blocked",
+      label: "Waiting for approval",
       dot: "bg-rose-500",
       activeBg: "bg-rose-50/70",
       activeBorder: "border-rose-400",
@@ -741,6 +743,10 @@ const ProjectTasks: React.FC = () => {
   // "Notify when done" people for the create / edit forms
   const [createNotifyIds, setCreateNotifyIds] = useState<number[]>([]);
   const [editNotifyIds, setEditNotifyIds] = useState<number[]>([]);
+  const [createSubtasks, setCreateSubtasks] = useState<ISubtask[]>([]);
+  const [editSubtasks, setEditSubtasks] = useState<ISubtask[]>([]);
+  const [createRepeat, setCreateRepeat] = useState<RepeatValue>("none");
+  const [editRepeat, setEditRepeat] = useState<RepeatValue>("none");
 
   // Modal State for Add Task
   const [isCreateUnassigned, setIsCreateUnassigned] = useState(true);
@@ -1377,6 +1383,8 @@ const ProjectTasks: React.FC = () => {
   const handleOpenAddModal = (status: TaskStatus) => {
     setModalTargetStatus(status);
     setCreateNotifyIds([]);
+    setCreateSubtasks([]);
+    setCreateRepeat("none");
     setTaskForm({
       title: "",
       description: "",
@@ -1441,6 +1449,8 @@ const ProjectTasks: React.FC = () => {
         dueDate: taskForm.dueDate ? taskForm.dueDate : null,
         taskList: activeListId ?? firstListId ?? undefined,
         notifyUsers: createNotifyIds,
+        subtasks: createSubtasks,
+        recurrence: createRepeat,
       }).unwrap();
 
       toast.success("Task created successfully!");
@@ -1460,6 +1470,8 @@ const ProjectTasks: React.FC = () => {
   const handleOpenEditModal = (task: IProjectTaskItem) => {
     setSelectedTask(task);
     setEditNotifyIds(Array.isArray(task.notifyUsers) ? task.notifyUsers.map(Number) : []);
+    setEditSubtasks(Array.isArray(task.subtasks) ? task.subtasks : []);
+    setEditRepeat((task.recurrence as RepeatValue) || "none");
     const assignedId =
       task.assigned_to?.id ||
       projectAssignedEmployees.find(
@@ -1623,6 +1635,8 @@ const ProjectTasks: React.FC = () => {
           attachments: editAttachments.map((a) => a.id),
           dueDate: editTaskForm.dueDate ? editTaskForm.dueDate : null,
           notifyUsers: editNotifyIds,
+          subtasks: editSubtasks,
+          ...(selectedTask.recurringSource ? {} : { recurrence: editRepeat }),
         },
       }).unwrap();
 
@@ -2268,6 +2282,10 @@ const ProjectTasks: React.FC = () => {
       />
 
       <CreateTaskModal {...{
+        subtasksField: (
+          <SubtaskChecklist value={createSubtasks} onChange={setCreateSubtasks} />
+        ),
+        repeatField: <RepeatPicker value={createRepeat} onChange={setCreateRepeat} />,
         notifyField: (
           <NotifyWhenDone
             value={createNotifyIds}
@@ -2280,6 +2298,16 @@ const ProjectTasks: React.FC = () => {
       }} />
 
       <EditTaskModal {...{ pathBar: taskPathBar,
+        subtasksField: (
+          <SubtaskChecklist value={editSubtasks} onChange={setEditSubtasks} />
+        ),
+        repeatField: (
+          <RepeatPicker
+            value={editRepeat}
+            onChange={setEditRepeat}
+            isCopy={Boolean(selectedTask?.recurringSource)}
+          />
+        ),
         notifyField: (
           <NotifyWhenDone
             value={editNotifyIds}

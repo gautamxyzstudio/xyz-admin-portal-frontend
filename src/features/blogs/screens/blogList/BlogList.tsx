@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import CustomBox from "../../../../components/CustomBox/CustomBox";
 import { Pagination, Skeleton } from "@mui/material";
 import CustomButton from "../../../../components/CustomButton/CustomButton";
@@ -16,8 +16,14 @@ import { useLoadingWrapper } from "../../../../wrappers/loadingWrapper/LoadingWr
 import { toast } from "react-toastify";
 import { confirmDelete } from "../../../../utils/confirmDelete";
 import { useCallback, useEffect, useState } from "react";
+import {
+  BLOG_REGIONS,
+  resolveBlogRegion,
+  setStoredBlogRegion,
+  type BlogRegion,
+} from "../../blogRegion";
 
-const useBlogListData = () => {
+const useBlogListData = (region: BlogRegion) => {
   const [getAllBlog] = useLazyGetBlogListQuery();
   const [blogList, setBlogList] = useState<IBlogResponse[]>([]);
   const [page, setPage] = useState(1);
@@ -31,7 +37,7 @@ const useBlogListData = () => {
         setIsLoading(true);
       }
       try {
-        const response = await getAllBlog(pageNumber).unwrap();
+        const response = await getAllBlog({ page: pageNumber, region }).unwrap();
         setBlogList(response.data || []);
         setTotalPages(response.meta.pagination.pageCount);
         setPage(pageNumber);
@@ -46,7 +52,7 @@ const useBlogListData = () => {
         setIsInitialLoading(false);
       }
     },
-    [getAllBlog, setIsLoading],
+    [getAllBlog, setIsLoading, region],
   );
   return {
     blogList,
@@ -62,28 +68,33 @@ const BlogList = () => {
   // const { data, isLoading, isFetching } = useGetBlogListQuery();
   const [deleteBlog] = useDeleteBlogMutation();
   const { isLoading, setIsLoading } = useLoadingWrapper();
+  // Selected website (India / Canada) — chosen from the sidebar, not shown in the URL
+  const location = useLocation();
+  const region = resolveBlogRegion(location.state);
 
   const { blogList, page, totalPages, isInitialLoading, fetchBlogList } =
-    useBlogListData();
+    useBlogListData(region);
 
-  // Load current week on mount
+  // Load the first page on mount and whenever the region changes
   useEffect(() => {
-    fetchBlogList(1, true); // Show loading on initial load
-  }, []);
+    setStoredBlogRegion(region);
+    fetchBlogList(1, true);
+  }, [region]);
 
   const handlePageChange = async (newPage: number) => {
     await fetchBlogList(newPage, true); // Show loading for pagination
   };
 
-  const handleAddPost = () => navigate(`/blog/post_blog`);
+  const handleAddPost = () => navigate(`/blog/post_blog`, { state: { region } });
 
-  const onPressEdit = (id: number) => navigate(`/blog/edit_blog/${id}`);
+  const onPressEdit = (id: number) =>
+    navigate(`/blog/edit_blog/${id}`, { state: { region } });
 
   const handleDelete = async (id: number) => {
     if (id && (await confirmDelete({ itemName: "this blog" }))) {
       try {
         setIsLoading(true);
-        await deleteBlog(id).unwrap();
+        await deleteBlog({ id, region }).unwrap();
         await fetchBlogList(1, true);
         toast.success("Blog deleted successfully");
       } catch (error) {
@@ -98,7 +109,9 @@ const BlogList = () => {
   return (
     <CustomBox customClasses="w-full h-full p-5 pb-0 flex flex-col gap-y-6">
       <div className="w-full h-auto flex flex-row items-center-safe justify-between">
-        <h2 className="text-2xl font-semibold text-black">Blog List</h2>
+        <h2 className="text-2xl font-semibold text-black">
+          Blog List — {BLOG_REGIONS[region].label}
+        </h2>
         <CustomButton
           label="Post New Blog"
           icon={<TbPlus size={24} />}
@@ -130,17 +143,20 @@ const BlogList = () => {
           </div>
         ) : (
           blogList.map((item: IBlogResponse) => {
-            const blogData = item?.attributes;
-            const imageUrl = blogData?.banner?.data?.attributes?.url.startsWith(
-              "https",
-            )
-              ? `${blogData?.banner.data?.attributes?.url}`
-              : `${import.meta.env.VITE_API_BASE_URL}${
-                  blogData?.banner?.data?.attributes?.formats?.medium?.url
-                }`;
+            // India returns full Strapi items ({ id, attributes }); Canada returns a slim
+            // item ({ id, title, shortDesc, BlogDate, blogSlug, bannerUrl }).
+            const blogData: any = item?.attributes ?? item;
+            const bannerUrl: string | undefined = item?.attributes
+              ? blogData?.banner?.data?.attributes?.url?.startsWith("https")
+                ? blogData?.banner?.data?.attributes?.url
+                : blogData?.banner?.data?.attributes?.formats?.medium?.url
+              : (item as any)?.bannerUrl;
+            const imageUrl = bannerUrl?.startsWith("http")
+              ? bannerUrl
+              : `${import.meta.env.VITE_API_BASE_URL}${bannerUrl ?? ""}`;
             const date = dayjs(blogData?.BlogDate).format("DD/MM/YYYY");
             const shortDesc = blogData?.shortDesc;
-            const href = `https://www.xyz.studio/blog/${blogData?.blogSlug}`;
+            const href = `${BLOG_REGIONS[region].blogBaseUrl}/${blogData?.blogSlug}`;
 
             return (
               <div

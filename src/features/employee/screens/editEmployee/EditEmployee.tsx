@@ -437,7 +437,7 @@ const EditEmployee = () => {
                   name="active_blogs"
                   render={({ field }) => (
                     <Switch
-                      checked={field.value}
+                      checked={field.value ?? false}
                       color="warning"
                       onChange={(_, checked) => field.onChange(checked)}
                     />

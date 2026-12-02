@@ -441,7 +441,7 @@ const TaskBoard: React.FC = () => {
               const stats: { label: string; value: number; color: string }[] = [
                 { label: "Planned", value: planned, color: "text-sky-600" },
                 { label: "In Progress", value: inProgress, color: "text-amber-600" },
-                { label: "Blocked", value: blocked, color: "text-red-600" },
+                { label: "Waiting for approval", value: blocked, color: "text-red-600" },
               ];
 
               return (

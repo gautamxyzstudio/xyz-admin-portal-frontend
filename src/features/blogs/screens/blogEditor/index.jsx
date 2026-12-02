@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { toast } from "react-toastify";
-import { TextField } from "@mui/material";
-import { useNavigate, useParams } from "react-router-dom";
+import { MenuItem, TextField } from "@mui/material";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -15,6 +15,12 @@ import CustomButton from "../../../../components/CustomButton/CustomButton";
 import { ArrowBack } from "@mui/icons-material";
 import LinearGradient from "../../../../components/LinearGradient/LinearGradient";
 import { useLoadingWrapper } from "../../../../wrappers/loadingWrapper/LoadingWrapper.context";
+import {
+  BLOG_REGIONS,
+  resolveBlogRegion,
+  setStoredBlogRegion,
+} from "../../blogRegion";
+import { confirmPublish } from "../../../../utils/confirmPublish";
 
 function slugify(input) {
   return input
@@ -32,6 +38,9 @@ function slugify(input) {
 const BlogEditor = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Website this blog belongs to: "india" or "canada" (passed via router state, not URL)
+  const [region, setRegion] = useState(() => resolveBlogRegion(location.state));
 
   // State
   const editorRef = useRef(null);
@@ -80,7 +89,7 @@ const BlogEditor = () => {
         setIsLoading(true);
         const response = await makeRequest({
           type: "get",
-          url: endpoints.editBlogs(blogId),
+          url: endpoints.editBlogs(blogId, region),
         });
         if (response) {
           const attrs = response.data.attributes;
@@ -116,31 +125,42 @@ const BlogEditor = () => {
         setIsLoading(false);
       }
     },
-    [makeRequest],
+    [makeRequest, region],
   );
 
   // Handle post submission
   const handleSavePost = useCallback(async () => {
-    setIsSubmitting(true);
-
     const editorContent = editorRef.current?.getContent?.() ?? "";
     if (!editorContent) {
       toast.error("Blog content is required");
-      setIsSubmitting(false);
       return;
     }
+
+    // Confirm which website to publish on (locked to current region when editing)
+    const targetRegion = await confirmPublish({
+      region,
+      lockRegion: Boolean(id),
+      isUpdate: Boolean(id),
+    });
+    if (!targetRegion) return;
+    setRegion(targetRegion);
+
+    setIsSubmitting(true);
     try {
       const bannerId = await handleUploadBanner();
-      if (bannerId) {
-        await saveBlogPost(bannerId, editorContent);
+      if (!bannerId) {
+        // upload failure already shows its own toast
+        if (!uploadedImage) toast.error("Please upload a blog banner image.");
+        return;
       }
+      await saveBlogPost(bannerId, editorContent, targetRegion);
     } catch (err) {
       toast.error("Failed to save content.");
     } finally {
       setIsSubmitting(false);
     }
     // eslint-disable-next-line
-  }, [uploadedImage, existingImageId, inputValue, id]);
+  }, [uploadedImage, existingImageId, inputValue, id, region]);
 
   // Uploads the banner image if a new one is selected.
   const handleUploadBanner = useCallback(async () => {
@@ -160,9 +180,8 @@ const BlogEditor = () => {
 
   // Save or update the blog post
   const saveBlogPost = useCallback(
-    async (bannerId, editorContent) => {
+    async (bannerId, editorContent, targetRegion) => {
       try {
-        const url = id ? endpoints.editBlogs(Number(id)) : endpoints.postBlogs;
         const body = {
           data: {
             metaTitle: inputValue.metaTitle,
@@ -176,14 +195,26 @@ const BlogEditor = () => {
           },
         };
         const response = id
-          ? await axios.put(endpoints.editBlogs(Number(id)), body)
-          : await axios.post(endpoints.postBlogs, body);
+          ? await axios.put(endpoints.editBlogs(Number(id), targetRegion), body)
+          : await axios.post(endpoints.postBlogs(targetRegion), body);
         if (response) {
-          toast.success("Content saved successfully!");
-          navigate("/blog", { state: { refreshed: true } });
+          toast.success(
+            `Blog ${id ? "updated" : "published"} on ${BLOG_REGIONS[targetRegion].label} website!`,
+          );
+          setStoredBlogRegion(targetRegion);
+          navigate("/blog", {
+            state: { refreshed: true, region: targetRegion },
+          });
         }
-      } catch {
-        toast.error("Failed to save content.");
+      } catch (err) {
+        console.error("Blog save failed:", err?.response || err);
+        const status = err?.response?.status;
+        const serverMsg = err?.response?.data?.error?.message;
+        toast.error(
+          status === 403
+            ? `No permission to publish on the ${BLOG_REGIONS[targetRegion].label} website (403).`
+            : `Failed to save content${status ? ` (${status})` : ""}${serverMsg ? `: ${serverMsg}` : "."}`,
+        );
       }
     },
     [id, inputValue, navigate],
@@ -219,7 +250,7 @@ const BlogEditor = () => {
       <div className="w-full h-fit flex flex-col gap-y-3">
         <button
           type="button"
-          onClick={() => navigate("/blog")}
+          onClick={() => navigate("/blog", { state: { region } })}
           className="flex items-center gap-x-1 text-base font-bold text-primary cursor-pointer"
         >
           <ArrowBack className="font-bold" fontSize="medium" />
@@ -230,8 +261,27 @@ const BlogEditor = () => {
       <LinearGradient customClasses="py-0.25" />
 
       <div className="w-full flex flex-col h-full gap-y-8 overflow-y-scroll scrollbar-hide">
+        {/* Website (region) */}
+        <div className="w-full flex flex-row gap-x-4 items-center mt-6">
+          <span className="text-lg font-semibold">Website:</span>
+          <TextField
+            select
+            size="small"
+            value={region}
+            onChange={(e) => setRegion(e.target.value)}
+            disabled={Boolean(id)}
+            helperText={id ? "Region can't be changed for an existing blog" : ""}
+            sx={{ minWidth: 260 }}
+          >
+            {Object.keys(BLOG_REGIONS).map((key) => (
+              <MenuItem key={key} value={key}>
+                {BLOG_REGIONS[key].label}
+              </MenuItem>
+            ))}
+          </TextField>
+        </div>
         {/* Meta tags */}
-        <div className="w-full flex flex-row gap-x-10 items-start justify-between mt-6">
+        <div className="w-full flex flex-row gap-x-10 items-start justify-between">
           <TextField
             label="Meta Title"
             value={inputValue.metaTitle}
@@ -361,7 +411,7 @@ const BlogEditor = () => {
               ],
               toolbar:
                 "blocks | bold italic forecolor | alignleft aligncenter alignright alignjustify | " +
-                "bullist numlist outdent indent | link | image | removeformat | help",
+                "bullist numlist outdent indent | link | image | code | removeformat | help",
               content_style:
                 "body { font-family:Helvetica,Arial,sans-serif; font-size:14px }",
               quickbars_selection_toolbar:
@@ -378,7 +428,7 @@ const BlogEditor = () => {
             buttonStyle={isSubmitting ? "disabled" : "primary"}
             type="submit"
             disabled={isSubmitting}
-            label={id ? "Update Post" : "Save Post"}
+            label={id ? "Update Post" : "Publish Post"}
             customStyles="w-fit"
           />
         </div>

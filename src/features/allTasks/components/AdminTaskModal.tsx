@@ -39,7 +39,7 @@ export const STATUS_CONFIG: Record<
     dot: "bg-blue-500",
   },
   blocked: {
-    label: "Blocked",
+    label: "Waiting for approval",
     bg: "bg-red-50",
     text: "text-red-700",
     border: "border-red-200",

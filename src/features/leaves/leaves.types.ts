@@ -3,7 +3,7 @@ export type IApplyLeaveArgs = {
     start_date: string;
     end_date: string;
     description: string;
-    status: "pending";
+    status: "pending" | "approved";
     decline_reason: string;
     title: string;
     leave_category: "short_leave" | "half_day" | "full_day";
