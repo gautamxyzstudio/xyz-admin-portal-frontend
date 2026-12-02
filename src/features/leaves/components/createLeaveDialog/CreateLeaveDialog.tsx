@@ -22,6 +22,8 @@ import LinearGradient from "../../../../components/LinearGradient/LinearGradient
 import { getLeaveCategory, getLeaveType } from "../../utils.js";
 import CustomButton from "../../../../components/CustomButton/CustomButton.js";
 
+type EmployeeOption = { id: number; name: string };
+
 type LeaveForm = {
   title: string;
   description: string;
@@ -32,7 +34,7 @@ type LeaveForm = {
   startTime: dayjs.Dayjs | null;
   startDate: dayjs.Dayjs;
   endDate: dayjs.Dayjs;
-  employee: { id: number; name?: string | null } | null;
+  employee: EmployeeOption | null;
 };
 
 const CreateLeaveDialog = ({
@@ -54,9 +56,12 @@ const CreateLeaveDialog = ({
   const { data: activeEmployees = [] } = useGetActiveEmployeesQuery(undefined, {
     skip: !forEmployee,
   });
-  const employeeOptions = activeEmployees
+  const employeeOptions: EmployeeOption[] = activeEmployees
     .filter((e: any) => e?.id)
-    .map((e: any) => ({ id: Number(e.id), name: e.name || e.username || `User ${e.id}` }));
+    .map((e: any) => ({
+      id: Number(e.id),
+      name: String(e.name || e.username || `User ${e.id}`),
+    }));
 
   const leaveCategories = ["Full Day", "Half Day", "Short Leave"] as const;
   const halfDay = ["First Half", "Second Half"] as const;
