@@ -9,7 +9,8 @@ export type AddEmployeeFormData = {
   dob: string;
   activeBlog: boolean;
   designation: string;
-  employeeCode: string;
+  /** Not entered by the user any more; the backend auto-generates it. */
+  employeeCode?: string;
   role: string;
   emergencyContact: string;
   relationOf: string;

@@ -48,7 +48,7 @@ const LoginPage = () => {
     try {
       setIsLoading(true);
       const response = await login({
-        identifier: values.identifier,
+        identifier: values.identifier.trim(),
         password: values.password,
       }).unwrap();
       // console.log(response.user, "user login response");
@@ -64,7 +64,7 @@ const LoginPage = () => {
       }
     } catch (error) {
       console.error(error);
-      toast.error("Login failed. Please try again!");
+      toast.error("Invalid Employee ID/email/username or password.");
     } finally {
       setIsLoading(false);
     }
@@ -102,17 +102,16 @@ const LoginPage = () => {
             <Controller
               control={control}
               rules={{
-                required: "Email is required",
-                pattern: {
-                  value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                  message: "Invalid email address",
-                },
+                required: "Employee ID, email or username is required",
+                validate: (value) =>
+                  value.trim().length > 0 ||
+                  "Employee ID, email or username is required",
               }}
               name="identifier"
               render={({ field }) => (
                 <FormTextInput
-                  label="Email"
-                  type="email"
+                  label="Employee ID, Email or Username"
+                  type="text"
                   value={field.value}
                   onChange={field.onChange}
                   errorMessage={(errors as any).identifier?.message}

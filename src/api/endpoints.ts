@@ -22,6 +22,7 @@ export const endpoints = {
   infoEdit: (id: number | string) =>
     `${baseUrl}/api/emp-details/${id}/?populate=*`,
   employeeDetails: `${baseUrl}/api/emp-details`,
+  nextEmployeeCode: `${baseUrl}/api/emp-details/next-code`,
   updateEmployeeDetails: (id: string | number) =>
     `${baseUrl}/api/emp-details/${id}`,
   employeeList: (user_type: string, search?: string) => {

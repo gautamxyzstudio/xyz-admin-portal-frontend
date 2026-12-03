@@ -29,6 +29,14 @@ export const employeeApis = enhancedEmployeeApi.injectEndpoints({
         body: data,
       }),
     }),
+    getNextEmployeeCode: builder.query<string, void>({
+      query: () => ({
+        url: endpoints.nextEmployeeCode,
+        method: ApiMethodType.get,
+      }),
+      transformResponse: (response: any) => response?.data?.empCode ?? "",
+      providesTags: ["Employee"],
+    }),
     addEmployeeDetails: builder.mutation<any, IAddEmployeeArgs>({
       query: (data) => ({
         url: endpoints.employeeDetails,
@@ -157,6 +165,7 @@ export const employeeApis = enhancedEmployeeApi.injectEndpoints({
 export const {
   useRegisterEmployeeMutation,
   useAddEmployeeDetailsMutation,
+  useGetNextEmployeeCodeQuery,
   useUpdateEmployeeDetailsMutation,
   useUpdateUserLeaveBalanceMutation,
   useGetEmployeeListQuery,

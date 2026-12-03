@@ -30,7 +30,8 @@ export type IRegisterUserResponse = {
 export type IAddEmployeeArgs = {
   name: string;
   designation: string;
-  empCode: string;
+  /** Leave empty: the backend auto-generates the employee code. */
+  empCode?: string;
   email: string;
   phoneNumber: string;
   Photo: string[];

@@ -30,7 +30,6 @@ const AddEmployee = () => {
         const addEmployeeDetailsResponse = await addEmployeeDetailsHandler({
           name: data.name,
           designation: data.designation,
-          empCode: `XYZ-${data.employeeCode}`,
           phoneNumber: data.phone,
           email: data.email,
           joinig_date: data.joiningDate,
@@ -43,6 +42,14 @@ const AddEmployee = () => {
           relation_of: data.relationOf.toLocaleLowerCase(),
         });
         if (addEmployeeDetailsResponse) {
+          const empCode =
+            addEmployeeDetailsResponse?.data?.attributes?.empCode ??
+            addEmployeeDetailsResponse?.data?.empCode;
+          toast.success(
+            empCode
+              ? `Employee created with ID ${empCode}`
+              : "Employee created successfully"
+          );
           navigation("/employees");
         }
       }
