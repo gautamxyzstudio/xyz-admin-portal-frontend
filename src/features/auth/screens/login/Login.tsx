@@ -64,7 +64,7 @@ const LoginPage = () => {
       }
     } catch (error) {
       console.error(error);
-      toast.error("Invalid Employee ID/email/username or password.");
+      toast.error("Invalid Employee ID or password.");
     } finally {
       setIsLoading(false);
     }
@@ -102,15 +102,15 @@ const LoginPage = () => {
             <Controller
               control={control}
               rules={{
-                required: "Employee ID, email or username is required",
+                required: "Employee ID is required",
                 validate: (value) =>
                   value.trim().length > 0 ||
-                  "Employee ID, email or username is required",
+                  "Employee ID is required",
               }}
               name="identifier"
               render={({ field }) => (
                 <FormTextInput
-                  label="Employee ID, Email or Username"
+                  label="Employee ID"
                   type="text"
                   value={field.value}
                   onChange={field.onChange}
