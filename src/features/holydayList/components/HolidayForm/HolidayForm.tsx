@@ -16,8 +16,8 @@ import PickerInput from "../../../../shared/components/pickerInput/PickerInput";
 import FormTextInput from "../../../../shared/components/formInput/FormInput";
 import { getError } from "../../../../utils/utils";
 import { useEffect } from "react";
-import { Dialog, Skeleton } from "@mui/material";
-import type { IAddHolidayFormData } from "../../holydayList.types";
+import { Checkbox, Dialog, FormControlLabel, MenuItem, Skeleton, TextField } from "@mui/material";
+import { HOLIDAY_CATEGORIES, type IAddHolidayFormData } from "../../holydayList.types";
 
 const HolidayForm = ({
   onClose,
@@ -42,6 +42,8 @@ const HolidayForm = ({
     defaultValues: {
       name: "",
       date: "",
+      category: "other",
+      isHalfDay: false,
     },
   });
 
@@ -50,6 +52,8 @@ const HolidayForm = ({
     reset({
       name: res.name,
       date: res.date,
+      category: res.category,
+      isHalfDay: res.isHalfDay,
     });
   };
 
@@ -66,6 +70,8 @@ const HolidayForm = ({
       reset({
         name: "",
         date: "",
+        category: "other",
+        isHalfDay: false,
       });
     }
   }, [holidayId]);
@@ -78,6 +84,8 @@ const HolidayForm = ({
         data: {
           Name: data.name,
           date: dayjs(data.date).format("YYYY-MM-DD"),
+          category: data.category,
+          isHalfDay: data.isHalfDay,
         },
       }).unwrap();
 
@@ -100,6 +108,8 @@ const HolidayForm = ({
           data: {
             Name: data.name,
             date: dayjs(data.date).format("YYYY-MM-DD"),
+          category: data.category,
+          isHalfDay: data.isHalfDay,
           },
         },
       }).unwrap();
@@ -203,6 +213,52 @@ const HolidayForm = ({
             )}
           />
         )}
+
+        <div className="mt-4" />
+        {isFetching ? (
+          <Skeleton height={60} />
+        ) : (
+          <Controller
+            control={control}
+            name="category"
+            render={({ field }) => (
+              <TextField
+                select
+                fullWidth
+                label="Category"
+                value={field.value}
+                onChange={field.onChange}
+                sx={{
+                  "& .MuiInputBase-input": { fontSize: "16px" },
+                  "& .MuiInputLabel-root": { fontSize: "16px" },
+                }}
+              >
+                {HOLIDAY_CATEGORIES.map((c) => (
+                  <MenuItem key={c.value} value={c.value}>
+                    {c.label}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+          />
+        )}
+
+        <Controller
+          control={control}
+          name="isHalfDay"
+          render={({ field }) => (
+            <FormControlLabel
+              className="mt-2"
+              control={
+                <Checkbox
+                  checked={!!field.value}
+                  onChange={(e) => field.onChange(e.target.checked)}
+                />
+              }
+              label="Half Day"
+            />
+          )}
+        />
 
         <LinearGradient customClasses="my-4" />
         {/* Buttons */}

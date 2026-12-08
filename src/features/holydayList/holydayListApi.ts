@@ -27,6 +27,8 @@ export const holidayListApi = enhancedHolidayListApi.injectEndpoints({
           id: item.id,
           name: item.attributes.Name,
           date: item.attributes.date,
+          category: item.attributes.category === "national" ? "national" : "other",
+          isHalfDay: !!item.attributes.isHalfDay,
         }));
       },
     }),
@@ -42,6 +44,8 @@ export const holidayListApi = enhancedHolidayListApi.injectEndpoints({
           id: response.data.id,
           name: response.data.attributes.Name,
           date: response.data.attributes.date,
+          category: response.data.attributes.category === "national" ? "national" : "other",
+          isHalfDay: !!response.data.attributes.isHalfDay,
         };
       },
     }),
