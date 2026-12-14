@@ -88,8 +88,8 @@ const AttendanceEmployee = () => {
         if (!seconds && inMin != null) {
           if (outMin != null) seconds = Math.max(0, (outMin - inMin) * 60);
           else if (workingNow) {
-            const d = new Date(now);
-            seconds = Math.max(0, (d.getHours() * 60 + d.getMinutes() - inMin) * 60);
+            const d = dayjs(now);
+            seconds = Math.max(0, (d.hour() * 60 + d.minute() - inMin) * 60);
           }
         }
         return { id: r.id, date, in: r.in, out: r.out, workingNow, seconds };

@@ -1,4 +1,4 @@
-import { formatIstDate } from "./istDateUtils";
+import { formatIstDate, dayjs } from "./istDateUtils";
 export * from "./istDateUtils";
 
 export const getImageUrl = (url?: string | null): string => {
@@ -199,8 +199,8 @@ export const getWeekDates = (): {
   startDate: string;
   endDate: string;
 } => {
-  const today = new Date();
-  const currentDay = today.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+  const today = dayjs(); // now, in IST
+  const currentDay = today.day(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
 
   // Calculate days to subtract to get to Monday (1)
   // If today is Sunday (0), we need to go back 6 days to get to last Monday
@@ -208,15 +208,12 @@ export const getWeekDates = (): {
   // If today is Tuesday (2), we need to go back 1 day, etc.
   const daysToSubtract = currentDay === 0 ? 6 : currentDay - 1;
 
-  const monday = new Date(today);
-  monday.setDate(today.getDate() - daysToSubtract);
-
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
+  const monday = today.subtract(daysToSubtract, "day");
+  const sunday = monday.add(6, "day");
 
   return {
-    startDate: formatDateToMMDDYYYY(monday),
-    endDate: formatDateToMMDDYYYY(sunday),
+    startDate: monday.format("YYYY-MM-DD"),
+    endDate: sunday.format("YYYY-MM-DD"),
   };
 };
 

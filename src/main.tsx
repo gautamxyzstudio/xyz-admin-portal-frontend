@@ -1,9 +1,7 @@
+import "./lib/ist-locale";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import dayjs from "dayjs";
-import utc from "dayjs/plugin/utc.js";
-import timezone from "dayjs/plugin/timezone.js";
 
 import "./index.css";
 import App from "./App";
@@ -13,10 +11,7 @@ import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
 
-// Configure dayjs globally for Asia/Kolkata (Indian Standard Time)
-dayjs.extend(utc);
-dayjs.extend(timezone);
-dayjs.tz.setDefault("Asia/Kolkata");
+// dayjs is IST app-wide via the alias in vite.config.ts (src/lib/dayjs-ist.js)
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

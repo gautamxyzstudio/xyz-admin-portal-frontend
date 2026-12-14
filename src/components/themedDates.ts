@@ -10,11 +10,9 @@ export const shiftDayStr = (d: string, n: number) => {
   const p = dayParts(d);
   return dayStr(p.y, p.m, p.d + n);
 };
-/** today as YYYY-MM-DD in the browser's local time zone */
-export const localToday = () => {
-  const n = new Date();
-  return dayStr(n.getFullYear(), n.getMonth(), n.getDate());
-};
+/** today as YYYY-MM-DD in India time (Asia/Kolkata), wherever the app is opened */
+export const localToday = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 export const isDayStr = (v: unknown): v is string =>
   typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
