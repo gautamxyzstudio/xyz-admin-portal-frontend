@@ -194,6 +194,7 @@ const HolidayForm = ({
             render={({ field }) => (
               <PickerInput
                 label="Holiday Date"
+                disableWeekend={false}
                 value={field.value ? dayjs(field.value) : null}
                 setValue={field.onChange}
                 errorMessage={getError(errors.date)}
