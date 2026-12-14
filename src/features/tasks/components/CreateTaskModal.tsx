@@ -7,7 +7,7 @@ import { useTaskModalSize } from "../../../shared/hooks/useTaskModalSize";
 
 interface Props { [key: string]: any }
 const CreateTaskModal: React.FC<Props> = (props) => {
-  const { isCreateMgmtAssignee, isCreateUnassigned, setIsCreateUnassigned, Check, ChevronDown, CircularProgress, STATUS_OPTIONS, Search, TaskAttachmentUpload, X, assigneeSearchQuery, attachments, estimatedHours, estimatedMinutes, extractEmployeePhotoUrl, filteredProjectEmployees, getAvatarBg, getInitials, handleCreateTaskSubmit, isAddModalOpen, isAdmin, isAssigneeDropdownOpen, isCreating, isProjectsLoading, isUploadingAttachments, modalTargetStatus, projectAssignedEmployees, projectName, renderCreatePriorityDropdown, selectedEmployeeObj, setAssigneeSearchQuery, setAttachments, setEstimatedHours, setEstimatedMinutes, setIsAddModalOpen, setIsAssigneeDropdownOpen, setIsCreatePriorityDropdownOpen, setIsUploadingAttachments, setModalTargetStatus, setTaskForm, taskForm } = props;
+  const { isCreateMgmtAssignee, noEstimate, setNoEstimate, isCreateUnassigned, setIsCreateUnassigned, Check, ChevronDown, CircularProgress, STATUS_OPTIONS, Search, TaskAttachmentUpload, X, assigneeSearchQuery, attachments, estimatedHours, estimatedMinutes, extractEmployeePhotoUrl, filteredProjectEmployees, getAvatarBg, getInitials, handleCreateTaskSubmit, isAddModalOpen, isAdmin, isAssigneeDropdownOpen, isCreating, isProjectsLoading, isUploadingAttachments, modalTargetStatus, projectAssignedEmployees, projectName, renderCreatePriorityDropdown, selectedEmployeeObj, setAssigneeSearchQuery, setAttachments, setEstimatedHours, setEstimatedMinutes, setIsAddModalOpen, setIsAssigneeDropdownOpen, setIsCreatePriorityDropdownOpen, setIsUploadingAttachments, setModalTargetStatus, setTaskForm, taskForm } = props;
   const modalSize = useTaskModalSize();
   return (
     <>
@@ -334,9 +334,27 @@ const CreateTaskModal: React.FC<Props> = (props) => {
                 </p>
               ) : (
               <div>
-                <label className="text-xs font-semibold text-slate-800 block mb-1.5">
-                  Estimated Time <span className="text-rose-500">*</span>
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-slate-800">
+                    Estimated Time {!noEstimate && <span className="text-rose-500">*</span>}
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(noEstimate)}
+                      onChange={(e) => setNoEstimate?.(e.target.checked)}
+                      className="checkbox checkbox-xs rounded border-slate-300 text-primary focus:ring-0 cursor-pointer accent-orange-500"
+                    />
+                    <span className="text-[11px] font-medium text-slate-600 hover:text-slate-800 transition-colors">
+                      No estimate
+                    </span>
+                  </label>
+                </div>
+                {noEstimate ? (
+                  <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200/80 rounded-2xl px-4 py-2.5">
+                    No estimated time — the timer still works, time spent is tracked without a target.
+                  </p>
+                ) : (
                 <div className="grid grid-cols-2 gap-4">
                   <div className="relative flex items-center">
                     <input
@@ -390,6 +408,7 @@ const CreateTaskModal: React.FC<Props> = (props) => {
                     </span>
                   </div>
                 </div>
+                )}
               </div>
               )}
 

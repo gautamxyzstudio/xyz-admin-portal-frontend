@@ -123,6 +123,7 @@ export const AdminTaskModal: React.FC<AdminTaskModalProps> = ({
   const [status, setStatus] = useState<TaskStatus>("planned");
   const [hours, setHours] = useState<number | string>("");
   const [minutes, setMinutes] = useState<number | string>("");
+  const [noEstimate, setNoEstimate] = useState(false);
   const [attachments, setAttachments] = useState<IUploadedAttachment[]>([]);
   const [isUploadingAttachments, setIsUploadingAttachments] = useState(false);
   const [errors, setErrors] = useState<{ title?: string; time?: string; employee?: string }>({});
@@ -140,6 +141,7 @@ export const AdminTaskModal: React.FC<AdminTaskModalProps> = ({
       const est = taskToEdit.estimatedMinutes || 0;
       setHours(est > 0 ? String(Math.floor(est / 60)) : "");
       setMinutes(est > 0 ? String(est % 60) : "");
+      setNoEstimate(est <= 0);
       setTaskDate(taskToEdit.date || todayStr);
       setAttachments(extractTaskAttachments(taskToEdit.attachments));
       setErrors({});
@@ -149,6 +151,7 @@ export const AdminTaskModal: React.FC<AdminTaskModalProps> = ({
       setStatus("planned");
       setHours("1");
       setMinutes("0");
+      setNoEstimate(false);
       setTaskDate(todayStr);
       setAttachments([]);
       if (employees.length > 0) {
@@ -174,8 +177,8 @@ export const AdminTaskModal: React.FC<AdminTaskModalProps> = ({
       newErrors.employee = "Please select an employee.";
     }
 
-    const totalMinutes = (Number(hours) || 0) * 60 + (Number(minutes) || 0);
-    if (totalMinutes <= 0) {
+    const totalMinutes = noEstimate ? 0 : (Number(hours) || 0) * 60 + (Number(minutes) || 0);
+    if (!noEstimate && totalMinutes <= 0) {
       newErrors.time = "Please enter estimated time.";
     }
 
@@ -378,9 +381,28 @@ export const AdminTaskModal: React.FC<AdminTaskModalProps> = ({
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-gray-600 block mt-1">
-              Estimated Time <span className="text-red-500">*</span>
-            </label>
+            <div className="flex items-center justify-between mt-1 mb-1">
+              <label className="text-xs font-semibold text-gray-600">
+                Estimated Time {!noEstimate && <span className="text-red-500">*</span>}
+              </label>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={noEstimate}
+                  onChange={(e) => {
+                    setNoEstimate(e.target.checked);
+                    if (errors.time) setErrors((prev) => ({ ...prev, time: undefined }));
+                  }}
+                  className="rounded border-gray-300 cursor-pointer accent-orange-500"
+                />
+                <span className="text-[11px] font-medium text-gray-600">No estimate</span>
+              </label>
+            </div>
+            {noEstimate ? (
+              <p className="text-[11px] text-gray-500 bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5">
+                No estimated time for this task.
+              </p>
+            ) : (
             <div className="grid grid-cols-2 gap-3">
               <div className="relative flex items-center">
                 <input
@@ -438,6 +460,7 @@ export const AdminTaskModal: React.FC<AdminTaskModalProps> = ({
                 <span className="absolute right-3.5 text-xs text-gray-400 pointer-events-none">mins</span>
               </div>
             </div>
+            )}
             {errors.time && (
               <span className="text-[11px] text-red-500 font-medium mt-1 block">
                 {errors.time}

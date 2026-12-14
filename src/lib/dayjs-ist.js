@@ -55,3 +55,6 @@ dayjs.unix = (t) => realDayjs.unix(t).tz(APP_TZ);
 syncStatics();
 
 export default dayjs;
+
+// Some code imports `{ Dayjs }` as a value (e.g. for instanceof checks); keep that working.
+export const Dayjs = realDayjs().constructor;

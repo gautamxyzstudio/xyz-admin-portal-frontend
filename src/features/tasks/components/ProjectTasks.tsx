@@ -763,6 +763,7 @@ const ProjectTasks: React.FC = () => {
   });
   const [estimatedHours, setEstimatedHours] = useState("1");
   const [estimatedMinutes, setEstimatedMinutes] = useState("0");
+  const [noEstimate, setNoEstimate] = useState(false);
   const [attachments, setAttachments] = useState<IUploadedAttachment[]>([]);
   const [isUploadingAttachments, setIsUploadingAttachments] = useState(false);
   const [isAssigneeDropdownOpen, setIsAssigneeDropdownOpen] = useState(false);
@@ -784,6 +785,7 @@ const ProjectTasks: React.FC = () => {
   });
   const [editEstimatedHours, setEditEstimatedHours] = useState("1");
   const [editEstimatedMinutes, setEditEstimatedMinutes] = useState("0");
+  const [editNoEstimate, setEditNoEstimate] = useState(false);
   const [editAttachments, setEditAttachments] = useState<IUploadedAttachment[]>(
     [],
   );
@@ -1395,6 +1397,7 @@ const ProjectTasks: React.FC = () => {
     setIsCreateUnassigned(true);
     setEstimatedHours("1");
     setEstimatedMinutes("0");
+    setNoEstimate(false);
     setAttachments([]);
     setIsAssigneeDropdownOpen(false);
     setIsCreatePriorityDropdownOpen(false);
@@ -1413,11 +1416,11 @@ const ProjectTasks: React.FC = () => {
       return;
     }
 
-    const totalMinutes = isCreateMgmtAssignee
+    const totalMinutes = isCreateMgmtAssignee || noEstimate
       ? 0
       : (Number(estimatedHours) || 0) * 60 + (Number(estimatedMinutes) || 0);
 
-    if (!isCreateMgmtAssignee && totalMinutes <= 0) {
+    if (!isCreateMgmtAssignee && !noEstimate && totalMinutes <= 0) {
       toast.error(
         "Please enter a valid estimated time (greater than 0 minutes)",
       );
@@ -1494,6 +1497,7 @@ const ProjectTasks: React.FC = () => {
     const est = Number(task.estimatedMinutes) || 0;
     setEditEstimatedHours(est > 0 ? String(Math.floor(est / 60)) : "0");
     setEditEstimatedMinutes(est > 0 ? String(est % 60) : "0");
+    setEditNoEstimate(est <= 0);
     setEditAttachments(extractTaskAttachments(task.attachments));
     setIsEditAssigneeDropdownOpen(false);
     setEditAssigneeSearchQuery("");
@@ -1562,12 +1566,12 @@ const ProjectTasks: React.FC = () => {
       return;
     }
 
-    const totalMinutes = isEditMgmtAssignee
+    const totalMinutes = isEditMgmtAssignee || editNoEstimate
       ? 0
       : (Number(editEstimatedHours) || 0) * 60 +
         (Number(editEstimatedMinutes) || 0);
 
-    if (!isEditMgmtAssignee && totalMinutes <= 0) {
+    if (!isEditMgmtAssignee && !editNoEstimate && totalMinutes <= 0) {
       toast.error(
         "Please enter a valid estimated time (greater than 0 minutes)",
       );
@@ -2294,7 +2298,7 @@ const ProjectTasks: React.FC = () => {
             excludeId={taskForm.assignedTo || null}
           />
         ),
-        isCreateMgmtAssignee, isCreateUnassigned, setIsCreateUnassigned, Check, ChevronDown, CircularProgress, STATUS_OPTIONS, Search, TaskAttachmentUpload, X, assigneeSearchQuery, attachments, estimatedHours, estimatedMinutes, extractEmployeePhotoUrl, filteredProjectEmployees, getAvatarBg, getInitials, handleCreateTaskSubmit, isAddModalOpen, isAdmin, isAssigneeDropdownOpen, isCreating, isProjectsLoading, isUploadingAttachments, modalTargetStatus, projectAssignedEmployees, projectName, renderCreatePriorityDropdown, selectedEmployeeObj, setAssigneeSearchQuery, setAttachments, setEstimatedHours, setEstimatedMinutes, setIsAddModalOpen, setIsAssigneeDropdownOpen, setIsCreatePriorityDropdownOpen, setIsUploadingAttachments, setModalTargetStatus, setTaskForm, taskForm
+        isCreateMgmtAssignee, noEstimate, setNoEstimate, isCreateUnassigned, setIsCreateUnassigned, Check, ChevronDown, CircularProgress, STATUS_OPTIONS, Search, TaskAttachmentUpload, X, assigneeSearchQuery, attachments, estimatedHours, estimatedMinutes, extractEmployeePhotoUrl, filteredProjectEmployees, getAvatarBg, getInitials, handleCreateTaskSubmit, isAddModalOpen, isAdmin, isAssigneeDropdownOpen, isCreating, isProjectsLoading, isUploadingAttachments, modalTargetStatus, projectAssignedEmployees, projectName, renderCreatePriorityDropdown, selectedEmployeeObj, setAssigneeSearchQuery, setAttachments, setEstimatedHours, setEstimatedMinutes, setIsAddModalOpen, setIsAssigneeDropdownOpen, setIsCreatePriorityDropdownOpen, setIsUploadingAttachments, setModalTargetStatus, setTaskForm, taskForm
       }} />
 
       <EditTaskModal {...{ pathBar: taskPathBar,
@@ -2315,7 +2319,7 @@ const ProjectTasks: React.FC = () => {
             people={notifyPeople}
             excludeId={editTaskForm.assignedTo || null}
           />
-        ), isEditMgmtAssignee, isEditUnassigned, setIsEditUnassigned, Check, ChevronDown, CircularProgress, Paperclip, STATUS_OPTIONS, Search, TaskAttachmentUpload, X, activityTab, attachments, commentAttachments, commentComposerRef, commentFileInputRef, completeHistory, currentUserName, currentUserPhoto, editAssigneeSearchQuery, editAttachments, editEstimatedHours, editEstimatedMinutes, editFilteredProjectEmployees, editSelectedEmployeeObj, editTaskForm, extractEmployeePhotoUrl, formatHistoryTime, getAvatarBg, getImageUrl, getInitials, handleAddComment, handleDeleteTask, isDeleting, mentionableUsers, handleUpdateTaskSubmit, handleUploadCommentPhotos, commentUploadingCount, isAdmin, isCommentExpanded, isCommentsLoading, isEditAssigneeDropdownOpen, isEditUploadingAttachments, isPostingComment, isProjectsLoading, isUpdating, isUploadingCommentPhoto, newCommentText, projectAssignedEmployees, selectedTask, setActivityTab, setCommentAttachments, setEditAssigneeSearchQuery, setEditAttachments, setEditEstimatedHours, setEditEstimatedMinutes, setEditTaskForm, setIsCommentFocused, setIsEditAssigneeDropdownOpen, setIsEditUploadingAttachments, setNewCommentText, setSelectedTask, viewAttachmentPreview, setViewAttachmentPreview, taskCommentsList }} />
+        ), isEditMgmtAssignee, editNoEstimate, setEditNoEstimate, isEditUnassigned, setIsEditUnassigned, Check, ChevronDown, CircularProgress, Paperclip, STATUS_OPTIONS, Search, TaskAttachmentUpload, X, activityTab, attachments, commentAttachments, commentComposerRef, commentFileInputRef, completeHistory, currentUserName, currentUserPhoto, editAssigneeSearchQuery, editAttachments, editEstimatedHours, editEstimatedMinutes, editFilteredProjectEmployees, editSelectedEmployeeObj, editTaskForm, extractEmployeePhotoUrl, formatHistoryTime, getAvatarBg, getImageUrl, getInitials, handleAddComment, handleDeleteTask, isDeleting, mentionableUsers, handleUpdateTaskSubmit, handleUploadCommentPhotos, commentUploadingCount, isAdmin, isCommentExpanded, isCommentsLoading, isEditAssigneeDropdownOpen, isEditUploadingAttachments, isPostingComment, isProjectsLoading, isUpdating, isUploadingCommentPhoto, newCommentText, projectAssignedEmployees, selectedTask, setActivityTab, setCommentAttachments, setEditAssigneeSearchQuery, setEditAttachments, setEditEstimatedHours, setEditEstimatedMinutes, setEditTaskForm, setIsCommentFocused, setIsEditAssigneeDropdownOpen, setIsEditUploadingAttachments, setNewCommentText, setSelectedTask, viewAttachmentPreview, setViewAttachmentPreview, taskCommentsList }} />
 
       {/* Lightbox Preview Modal for Task Details (Closes on backdrop click) */}
       {viewAttachmentPreview && (
