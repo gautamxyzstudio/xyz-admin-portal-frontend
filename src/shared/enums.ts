@@ -120,6 +120,7 @@ export const ROUTE_PERMISSIONS: Record<string, readonly string[]> = {
     "/notifications",
     "/announcement",
     "/time-log",
+    "/time-log/screenshots",
     "/projects",
     "/all-leaves/leave-balance",
     "/handbook",

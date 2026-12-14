@@ -221,6 +221,11 @@ export const endpoints = {
   deleteProject: (id: number | string) => `${baseUrl}/api/projects/${id}`,
 
   // Time Logs
+  // Random screen + webcam snapshots from the Time Tracker app (Management only)
+  getWorkSnapshots: (date: string, userId: number | string) =>
+    `${baseUrl}/api/work-snapshots?date=${date}&userId=${userId}`,
+  getAllWorkSnapshots: (date: string) => `${baseUrl}/api/work-snapshots/all?date=${date}`,
+  deleteWorkSnapshot: (id: number) => `${baseUrl}/api/work-snapshots/${id}`,
   getTimeLogs: (startDate: string, endDate: string, search?: string) => {
     let url = `${baseUrl}/api/work-logs/userWorkLogs?startDate=${startDate}&endDate=${endDate}`;
     if (search) {

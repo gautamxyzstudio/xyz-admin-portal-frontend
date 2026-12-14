@@ -42,7 +42,7 @@ const SideNav = () => {
       refetchOnFocus: true,
     });
 
-      const routes = getRoutes(userDetail, data?.data?.length, isManagement ? formUnread : 0);
+      const routes = getRoutes(userDetail, data?.data?.length, isManagement ? formUnread : 0, isManagement);
 
 
   if (!user) return null;
@@ -114,7 +114,27 @@ const SideNav = () => {
                   {isOpen && (
                     <div className="flex flex-col gap-y-1 pl-12 pb-1">
                       {children.map((child) => {
-                        const childRegion = parseBlogRegion(child.region);
+                        // Route-based child (e.g. Time Log → Timelines / Screenshots)
+                        if ("route" in child && child.route) {
+                          const childRoute = child.route as string;
+                          const isChildActive = location.pathname === childRoute;
+                          return (
+                            <button
+                              key={child.key}
+                              type="button"
+                              onClick={() => navigate(childRoute)}
+                              className={`text-left text-sm py-2 cursor-pointer transition duration-300 ease-in-out ${
+                                isChildActive
+                                  ? "text-primary font-semibold"
+                                  : "text-black-50 hover:text-primary"
+                              }`}
+                            >
+                              {child.name}
+                            </button>
+                          );
+                        }
+                        // Blog region child
+                        const childRegion = parseBlogRegion("region" in child ? child.region : undefined);
                         const isChildActive =
                           isActive && currentRegion === childRegion;
                         return (

@@ -21,6 +21,39 @@ export interface IEmployeeWorkLog {
   work_logs: IWorkLogTask[];
 }
 
+export interface ISnapshotMedia {
+  id: number;
+  url: string;
+  width?: number;
+  height?: number;
+}
+
+export interface IWorkSnapshot {
+  id: number;
+  captured_at: string;
+  task_title: string | null;
+  work_log_id: number | null;
+  webcam_error: string | null;
+  screenshot: ISnapshotMedia | null;
+  webcam: ISnapshotMedia | null;
+}
+
+export interface WorkSnapshotsResponse {
+  date: string;
+  userId: number;
+  snapshots: IWorkSnapshot[];
+}
+
+export interface IWorkSnapshotWithUser extends IWorkSnapshot {
+  employee_id: number | null;
+  employee_name: string;
+}
+
+export interface AllWorkSnapshotsResponse {
+  date: string;
+  snapshots: IWorkSnapshotWithUser[];
+}
+
 export interface TimeLogAnalyticsResponse {
   employees?: IEmployeeWorkLog[];
   // Legacy support

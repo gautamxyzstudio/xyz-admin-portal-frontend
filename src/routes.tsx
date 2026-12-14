@@ -5,6 +5,7 @@ export const getRoutes = (
   user: IUserAdvance | null,
   unreadCount: number = 0,
   formSubmissionUnread: number = 0,
+  isManagement: boolean = false,
 ) => {
   return [
     {
@@ -96,6 +97,12 @@ export const getRoutes = (
       iconFill: Icons.TIMELOG,
       route: "/time-log",
       permissions: ["Hr", "Admin", "Management"],
+      children: [
+        { name: "Timelines", key: "time-log-timelines", route: "/time-log" },
+        ...(isManagement
+          ? [{ name: "Screenshots", key: "time-log-screenshots", route: "/time-log/screenshots" }]
+          : []),
+      ],
     },
     {
       name: "Projects",
