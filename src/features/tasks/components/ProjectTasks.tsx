@@ -669,14 +669,17 @@ const ProjectTasks: React.FC = () => {
      backend where the task lives and fix the URL once, then the board opens
      the right project + to-do list and the task popup. */
   const deepTaskKey = searchParams.get("taskId") || searchParams.get("task") || "";
+  // the task link already resolved (state, so the loader below re-renders)
+  const [locatedKey, setLocatedKey] = useState<string | null>(null);
   const {
     data: taskLocation,
     isFetching: isLocating,
     isError: locateFailed,
     error: locateError,
-  } = useLocateTaskQuery(deepTaskKey, { skip: !deepTaskKey });
-  // the task link already resolved (state, so the loader below re-renders)
-  const [locatedKey, setLocatedKey] = useState<string | null>(null);
+  } = useLocateTaskQuery(
+    { task: deepTaskKey, project: projectName },
+    { skip: !deepTaskKey || locatedKey === deepTaskKey },
+  );
   const sameProject = (a?: string | null, b?: string | null) =>
     (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
   const locationPending =
@@ -761,9 +764,10 @@ const ProjectTasks: React.FC = () => {
     assignedTo: "" as string | number,
     dueDate: "",
   });
-  const [estimatedHours, setEstimatedHours] = useState("1");
-  const [estimatedMinutes, setEstimatedMinutes] = useState("0");
-  const [noEstimate, setNoEstimate] = useState(false);
+  const [estimatedHours, setEstimatedHours] = useState("");
+  const [estimatedMinutes, setEstimatedMinutes] = useState("");
+  // estimate is optional: hidden until "Add estimated time" is clicked
+  const [noEstimate, setNoEstimate] = useState(true);
   const [attachments, setAttachments] = useState<IUploadedAttachment[]>([]);
   const [isUploadingAttachments, setIsUploadingAttachments] = useState(false);
   const [isAssigneeDropdownOpen, setIsAssigneeDropdownOpen] = useState(false);
@@ -1395,9 +1399,9 @@ const ProjectTasks: React.FC = () => {
       dueDate: "",
     });
     setIsCreateUnassigned(true);
-    setEstimatedHours("1");
-    setEstimatedMinutes("0");
-    setNoEstimate(false);
+    setEstimatedHours("");
+    setEstimatedMinutes("");
+    setNoEstimate(true);
     setAttachments([]);
     setIsAssigneeDropdownOpen(false);
     setIsCreatePriorityDropdownOpen(false);
@@ -1419,13 +1423,6 @@ const ProjectTasks: React.FC = () => {
     const totalMinutes = isCreateMgmtAssignee || noEstimate
       ? 0
       : (Number(estimatedHours) || 0) * 60 + (Number(estimatedMinutes) || 0);
-
-    if (!isCreateMgmtAssignee && !noEstimate && totalMinutes <= 0) {
-      toast.error(
-        "Please enter a valid estimated time (greater than 0 minutes)",
-      );
-      return;
-    }
 
     if (isAdmin && !taskForm.assignedTo) {
       toast.error("Please select an assignee for this task");
@@ -1495,8 +1492,8 @@ const ProjectTasks: React.FC = () => {
     setIsEditUnassigned(!assignedId);
 
     const est = Number(task.estimatedMinutes) || 0;
-    setEditEstimatedHours(est > 0 ? String(Math.floor(est / 60)) : "0");
-    setEditEstimatedMinutes(est > 0 ? String(est % 60) : "0");
+    setEditEstimatedHours(est > 0 ? String(Math.floor(est / 60)) : "");
+    setEditEstimatedMinutes(est > 0 ? String(est % 60) : "");
     setEditNoEstimate(est <= 0);
     setEditAttachments(extractTaskAttachments(task.attachments));
     setIsEditAssigneeDropdownOpen(false);
@@ -1571,13 +1568,6 @@ const ProjectTasks: React.FC = () => {
       : (Number(editEstimatedHours) || 0) * 60 +
         (Number(editEstimatedMinutes) || 0);
 
-    if (!isEditMgmtAssignee && !editNoEstimate && totalMinutes <= 0) {
-      toast.error(
-        "Please enter a valid estimated time (greater than 0 minutes)",
-      );
-      return;
-    }
-
     if (isAdmin && !editTaskForm.assignedTo) {
       toast.error("Please select an assignee for this task");
       return;
@@ -1621,7 +1611,9 @@ const ProjectTasks: React.FC = () => {
       totalMinutes !== (Number(selectedTask.estimatedMinutes) || 0)
     ) {
       changes.push({
-        action: `updated estimated time to ${formatTime(totalMinutes)}`,
+        action: totalMinutes > 0
+          ? `updated estimated time to ${formatTime(totalMinutes)}`
+          : "removed the estimated time",
         dot: "bg-sky-500",
       });
     }

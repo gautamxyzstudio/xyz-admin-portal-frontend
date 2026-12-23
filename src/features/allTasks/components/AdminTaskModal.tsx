@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, Plus, X } from "lucide-react";
 import { CircularProgress } from "@mui/material";
 import {
   type TaskStatus,
@@ -123,10 +123,10 @@ export const AdminTaskModal: React.FC<AdminTaskModalProps> = ({
   const [status, setStatus] = useState<TaskStatus>("planned");
   const [hours, setHours] = useState<number | string>("");
   const [minutes, setMinutes] = useState<number | string>("");
-  const [noEstimate, setNoEstimate] = useState(false);
+  const [noEstimate, setNoEstimate] = useState(true); // optional: hidden until added
   const [attachments, setAttachments] = useState<IUploadedAttachment[]>([]);
   const [isUploadingAttachments, setIsUploadingAttachments] = useState(false);
-  const [errors, setErrors] = useState<{ title?: string; time?: string; employee?: string }>({});
+  const [errors, setErrors] = useState<{ title?: string; employee?: string }>({});
 
   const [createAdminTask, { isLoading: isCreating }] = useCreateAdminTaskMutation();
   const [updateAdminTask, { isLoading: isUpdating }] = useUpdateAdminTaskMutation();
@@ -149,9 +149,9 @@ export const AdminTaskModal: React.FC<AdminTaskModalProps> = ({
       setTitle("");
       setDescription("");
       setStatus("planned");
-      setHours("1");
-      setMinutes("0");
-      setNoEstimate(false);
+      setHours("");
+      setMinutes("");
+      setNoEstimate(true);
       setTaskDate(todayStr);
       setAttachments([]);
       if (employees.length > 0) {
@@ -167,7 +167,7 @@ export const AdminTaskModal: React.FC<AdminTaskModalProps> = ({
 
   const handleModalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const newErrors: { title?: string; time?: string; employee?: string } = {};
+    const newErrors: { title?: string; employee?: string } = {};
 
     if (!title.trim()) {
       newErrors.title = "Task title is required.";
@@ -178,9 +178,6 @@ export const AdminTaskModal: React.FC<AdminTaskModalProps> = ({
     }
 
     const totalMinutes = noEstimate ? 0 : (Number(hours) || 0) * 60 + (Number(minutes) || 0);
-    if (!noEstimate && totalMinutes <= 0) {
-      newErrors.time = "Please enter estimated time.";
-    }
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -383,25 +380,27 @@ export const AdminTaskModal: React.FC<AdminTaskModalProps> = ({
           <div>
             <div className="flex items-center justify-between mt-1 mb-1">
               <label className="text-xs font-semibold text-gray-600">
-                Estimated Time {!noEstimate && <span className="text-red-500">*</span>}
+                Estimated Time <span className="text-[11px] font-normal text-gray-400">(Optional)</span>
               </label>
-              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={noEstimate}
-                  onChange={(e) => {
-                    setNoEstimate(e.target.checked);
-                    if (errors.time) setErrors((prev) => ({ ...prev, time: undefined }));
-                  }}
-                  className="rounded border-gray-300 cursor-pointer accent-orange-500"
-                />
-                <span className="text-[11px] font-medium text-gray-600">No estimate</span>
-              </label>
+              {!noEstimate && (
+                <button
+                  type="button"
+                  onClick={() => setNoEstimate(true)}
+                  className="text-[11px] font-medium text-gray-500 hover:text-red-600 transition cursor-pointer"
+                >
+                  Remove
+                </button>
+              )}
             </div>
             {noEstimate ? (
-              <p className="text-[11px] text-gray-500 bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5">
-                No estimated time for this task.
-              </p>
+              <button
+                type="button"
+                onClick={() => setNoEstimate(false)}
+                className="w-full flex items-center justify-center gap-1.5 text-xs font-medium px-3.5 py-2.5 border border-dashed border-gray-300 rounded-xl text-gray-600 hover:border-orange-500 hover:text-orange-600 transition cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add estimated time
+              </button>
             ) : (
             <div className="grid grid-cols-2 gap-3">
               <div className="relative flex items-center">
@@ -410,6 +409,7 @@ export const AdminTaskModal: React.FC<AdminTaskModalProps> = ({
                   min="0"
                   max="99"
                   placeholder="0"
+                  autoFocus={!hours}
                   value={hours}
                   onKeyDown={(e) => {
                     if (["e", "E", "+", "-", "."].includes(e.key)) {
@@ -419,12 +419,8 @@ export const AdminTaskModal: React.FC<AdminTaskModalProps> = ({
                   onChange={(e) => {
                     const clean = e.target.value.replace(/\D/g, "");
                     setHours(clean.slice(0, 2));
-                    if (errors.time) setErrors((prev) => ({ ...prev, time: undefined }));
                   }}
-                  className={`w-full text-xs px-3.5 py-2.5 pr-10 border rounded-xl outline-none transition bg-gray-50/70 focus:bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${errors.time
-                      ? "border-red-400 focus:border-red-500 bg-red-50/20"
-                      : "border-gray-200 focus:border-orange-500"
-                    }`}
+                  className="w-full text-xs px-3.5 py-2.5 pr-10 border rounded-xl outline-none transition bg-gray-50/70 focus:bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none border-gray-200 focus:border-orange-500"
                 />
                 <span className="absolute right-3.5 text-xs text-gray-400 pointer-events-none">hrs</span>
               </div>
@@ -434,7 +430,7 @@ export const AdminTaskModal: React.FC<AdminTaskModalProps> = ({
                   type="number"
                   min="0"
                   max="59"
-                  placeholder="30"
+                  placeholder="0"
                   value={minutes}
                   onKeyDown={(e) => {
                     if (["e", "E", "+", "-", "."].includes(e.key)) {
@@ -450,21 +446,12 @@ export const AdminTaskModal: React.FC<AdminTaskModalProps> = ({
                     } else {
                       setMinutes(clean.slice(0, 2));
                     }
-                    if (errors.time) setErrors((prev) => ({ ...prev, time: undefined }));
                   }}
-                  className={`w-full text-xs px-3.5 py-2.5 pr-10 border rounded-xl outline-none transition bg-gray-50/70 focus:bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${errors.time
-                      ? "border-red-400 focus:border-red-500 bg-red-50/20"
-                      : "border-gray-200 focus:border-orange-500"
-                    }`}
+                  className="w-full text-xs px-3.5 py-2.5 pr-10 border rounded-xl outline-none transition bg-gray-50/70 focus:bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none border-gray-200 focus:border-orange-500"
                 />
                 <span className="absolute right-3.5 text-xs text-gray-400 pointer-events-none">mins</span>
               </div>
             </div>
-            )}
-            {errors.time && (
-              <span className="text-[11px] text-red-500 font-medium mt-1 block">
-                {errors.time}
-              </span>
             )}
           </div>
 

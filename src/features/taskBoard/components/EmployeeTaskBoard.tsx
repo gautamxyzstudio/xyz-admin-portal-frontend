@@ -389,7 +389,7 @@ const EmployeeTaskBoard: React.FC<Props> = ({ searchTerm, refreshKey, selfOnly =
     if (selected) setSelectedId(selected.id);
     const params = new URLSearchParams({
       project: t.project.title,
-      taskId: String(t.taskId || t.id),
+      taskId: String(t.id), // the real id: always this exact task
       returnTo: location.pathname + location.search,
     });
     navigate(`/tasks?${params.toString()}`);

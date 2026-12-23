@@ -111,35 +111,17 @@ const getNotificationDestination = (
       if (!targetTaskId) {
         targetTaskId = keyMatch[1]; // e.g. "BC-3"
       }
-      if (!targetProject && boardProjects.length > 0) {
-        const prefix = keyMatch[1].split("-")[0].toLowerCase();
-        const found = boardProjects.find((p: any) => {
-          const pTitle = (p.title || "").toLowerCase();
-          const cleanPTitle = pTitle.replace(/[^a-z0-9]/g, "");
-          const acronym = pTitle
-            .split(/\s+/)
-            .map((w: string) => w[0])
-            .join("");
-          return (
-            acronym === prefix ||
-            cleanPTitle.startsWith(prefix) ||
-            pTitle.startsWith(prefix)
-          );
-        });
-        if (found) {
-          targetProject = found.title;
-        }
-      }
     }
 
-    // Also match any known project title in message text
+    // Project named in the message: "(XYZ Studio Canada)" first, then the longest
+    // title found, so "XYZ Studio" doesn't win over "XYZ Studio Canada"
     if (!targetProject && boardProjects.length > 0) {
-      for (const p of boardProjects) {
-        if (p.title && message.includes(p.title.toLowerCase())) {
-          targetProject = p.title;
-          break;
-        }
-      }
+      const titles = boardProjects
+        .map((p: any) => String(p.title || ""))
+        .filter((t: string) => t && message.includes(t.toLowerCase()))
+        .sort((a: string, b: string) => b.length - a.length);
+      targetProject =
+        titles.find((t: string) => message.includes(`(${t.toLowerCase()})`)) || titles[0] || "";
     }
 
     if (targetProject) {

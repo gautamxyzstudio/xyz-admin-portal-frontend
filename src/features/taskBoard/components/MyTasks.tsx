@@ -79,7 +79,7 @@ const MyTasks: React.FC = () => {
     // open the project board with this task's details already open
     const params = new URLSearchParams({
       project: t.project.title,
-      taskId: String(t.taskId || t.id),
+      taskId: String(t.id), // the real id: always this exact task
       returnTo: window.location.pathname + window.location.search,
     });
     navigate(`/tasks?${params.toString()}`);

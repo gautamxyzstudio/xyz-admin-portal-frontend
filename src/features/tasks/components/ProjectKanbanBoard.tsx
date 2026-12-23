@@ -557,12 +557,15 @@ const ProjectKanbanBoard: React.FC<ProjectKanbanBoardProps> = ({
                               <span className="text-[11px] font-semibold tracking-tight text-slate-600">
                                 {taskKey}
                               </span>
-                              <span className="inline-flex items-center gap-0.5 text-[11px] text-slate-400 font-medium ml-1">
-                                <Clock size={10} className="text-slate-400" />
-                                <span>
-                                  {formatTime(task.estimatedMinutes)}
+                              {Number(task.estimatedMinutes) > 0 && (
+                                <span
+                                  className="inline-flex items-center gap-0.5 text-[11px] text-slate-400 font-medium ml-1"
+                                  title="Estimated time"
+                                >
+                                  <Clock size={10} className="text-slate-400" />
+                                  <span>{formatTime(task.estimatedMinutes)}</span>
                                 </span>
-                              </span>
+                              )}
 
                               {/* Attachments indicator - always show even if 0 */}
                               <span

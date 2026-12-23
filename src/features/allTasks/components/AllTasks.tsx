@@ -515,7 +515,7 @@ export default function AllTasks() {
                                   <div className="flex items-center gap-2">
                                     <span className="flex items-center gap-1 font-medium text-slate-600">
                                       <Clock className="w-3.5 h-3.5 text-slate-400" />
-                                      {formatMinutes(task.estimatedMinutes)}
+                                      {task.estimatedMinutes ? formatMinutes(task.estimatedMinutes) : "—"}
                                     </span>
 
                                     {taskAttachments.length > 0 && (
@@ -722,7 +722,9 @@ export default function AllTasks() {
                         <Clock className="w-3.5 h-3.5" />
                       </div>
                       <span className="font-semibold text-slate-800 text-xs">
-                        {formatMinutes(viewingTask.task.estimatedMinutes)}
+                        {viewingTask.task.estimatedMinutes
+                          ? formatMinutes(viewingTask.task.estimatedMinutes)
+                          : "No estimate"}
                       </span>
                     </div>
                   </div>

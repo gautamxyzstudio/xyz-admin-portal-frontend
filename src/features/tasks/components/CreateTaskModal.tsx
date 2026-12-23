@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
+import { Plus } from "lucide-react";
 import TaskDueDatePicker from "./TaskDueDatePicker";
 import RichTextEditor from "../../../components/RichTextEditor/RichTextEditor";
 import ModalSizeButton from "../../../components/ModalSizeButton/ModalSizeButton";
@@ -336,24 +337,27 @@ const CreateTaskModal: React.FC<Props> = (props) => {
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="text-xs font-semibold text-slate-800">
-                    Estimated Time {!noEstimate && <span className="text-rose-500">*</span>}
+                    Estimated Time <span className="text-[11px] font-normal text-slate-400">(Optional)</span>
                   </label>
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(noEstimate)}
-                      onChange={(e) => setNoEstimate?.(e.target.checked)}
-                      className="checkbox checkbox-xs rounded border-slate-300 text-primary focus:ring-0 cursor-pointer accent-orange-500"
-                    />
-                    <span className="text-[11px] font-medium text-slate-600 hover:text-slate-800 transition-colors">
-                      No estimate
-                    </span>
-                  </label>
+                  {!noEstimate && (
+                    <button
+                      type="button"
+                      onClick={() => setNoEstimate?.(true)}
+                      className="text-[11px] font-medium text-slate-500 hover:text-rose-600 transition-colors cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  )}
                 </div>
                 {noEstimate ? (
-                  <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200/80 rounded-2xl px-4 py-2.5">
-                    No estimated time — the timer still works, time spent is tracked without a target.
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setNoEstimate?.(false)}
+                    className="w-full flex items-center justify-center gap-1.5 text-xs font-medium px-4 py-3 border border-dashed border-slate-300 rounded-2xl text-slate-600 hover:border-primary hover:text-primary transition-all cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add estimated time
+                  </button>
                 ) : (
                 <div className="grid grid-cols-2 gap-4">
                   <div className="relative flex items-center">
@@ -361,7 +365,8 @@ const CreateTaskModal: React.FC<Props> = (props) => {
                       type="number"
                       min="0"
                       max="99"
-                      placeholder="1"
+                      placeholder="0"
+                      autoFocus={!estimatedHours}
                       value={estimatedHours}
                       onKeyDown={(e) => {
                         if (["e", "E", "+", "-", "."].includes(e.key)) {

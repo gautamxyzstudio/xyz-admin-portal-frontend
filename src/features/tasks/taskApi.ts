@@ -313,9 +313,14 @@ export const taskApi = enhancedTaskApi.injectEndpoints({
       }),
       providesTags: ["TaskLists"],
     }),
-    /** where a task lives (project + to-do list), from its id or key like XYZS-96 */
-    locateTask: builder.query<ITaskLocation, string>({
-      query: (task) => ({ url: endpoints.locateTask, method: ApiMethodType.get, params: { task } }),
+    /** where a task lives (project + to-do list), from its id or key like XYZS-96;
+        project decides when old tasks of different projects share a key */
+    locateTask: builder.query<ITaskLocation, { task: string; project?: string }>({
+      query: ({ task, project }) => ({
+        url: endpoints.locateTask,
+        method: ApiMethodType.get,
+        params: { task, ...(project ? { project } : {}) },
+      }),
       providesTags: ["TaskLists"],
     }),
     createTaskList: builder.mutation<ITaskList, { project: string | number; title: string }>({
