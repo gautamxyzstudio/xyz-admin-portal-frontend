@@ -13,7 +13,7 @@ import {
   ListChecks,
   Repeat,
 } from "lucide-react";
-import { REPEAT_LABELS } from "./RepeatPicker";
+import { describeRepeat, type RepeatFrequency } from "../utils/repeatRule";
 import type { IProjectTaskItem, TaskStatus } from "../taskApi";
 import { type IUploadedAttachment, isImageAttachment } from "../utils/taskAttachmentUtils";
 import { htmlToText } from "../../../utils/richText";
@@ -580,10 +580,12 @@ const ProjectKanbanBoard: React.FC<ProjectKanbanBoardProps> = ({
                               </span>
 
                               {/* Repeat indicator - recurring tasks only */}
-                              {task.recurrence && REPEAT_LABELS[task.recurrence] && (
+                              {task.recurrence && (
                                 <span
                                   className="inline-flex items-center text-[11px] text-primary font-medium ml-1"
-                                  title={REPEAT_LABELS[task.recurrence]}
+                                  title={describeRepeat(
+                                    task.recurrenceRule ?? { frequency: task.recurrence as RepeatFrequency },
+                                  )}
                                 >
                                   <Repeat size={11} />
                                 </span>

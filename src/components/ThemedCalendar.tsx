@@ -20,6 +20,8 @@ interface Props {
   to: string | null;
   /** the day that has been clicked first while picking a range */
   anchor?: string | null;
+  /** multi mode: every chosen day (leave from / to null) */
+  selectedDays?: string[];
   onPick: (day: string) => void;
   min?: string;
   max?: string;
@@ -34,6 +36,7 @@ const ThemedCalendar: React.FC<Props> = ({
   from,
   to,
   anchor = null,
+  selectedDays,
   onPick,
   min,
   max,
@@ -120,6 +123,7 @@ const ThemedCalendar: React.FC<Props> = ({
             inRange && "tdr-in-range",
             day === lo && "tdr-start",
             day === hi && "tdr-end",
+            selectedDays?.includes(day) && "tdr-start tdr-end",
             day === today && "tdr-today",
           ]
             .filter(Boolean)

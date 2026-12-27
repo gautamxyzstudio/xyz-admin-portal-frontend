@@ -3,6 +3,7 @@ import React, { useRef, useEffect, useState, useMemo } from "react";
 import TaskOvertimeSection from "./TaskOvertimeSection";
 import TaskManualTimeSection from "./TaskManualTimeSection";
 import TaskDueDatePicker from "./TaskDueDatePicker";
+import StatusDropdown from "./StatusDropdown";
 import RichTextEditor from "../../../components/RichTextEditor/RichTextEditor";
 import ModalSizeButton from "../../../components/ModalSizeButton/ModalSizeButton";
 import { useTaskModalSize } from "../../../shared/hooks/useTaskModalSize";
@@ -376,35 +377,12 @@ const EditTaskModal: React.FC<Props> = (props) => {
               {/* Repeat (recurring task) */}
               {props.repeatField}
 
-              {/* Status Segmented Pills */}
-              <div>
-                <label className="text-xs font-semibold text-slate-800 block mb-1.5">
-                  Status <span className="text-rose-500">*</span>
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {STATUS_OPTIONS.map((opt: any) => {
-                    const isSelected = editTaskForm.status === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() =>
-                          setEditTaskForm({ ...editTaskForm, status: opt.id })
-                        }
-                        className={`w-full py-2.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-2 transition-all cursor-pointer border ${isSelected
-                            ? `${opt.activeBg} ${opt.activeBorder} ${opt.activeText} font-semibold shadow-2xs ring-1 ${opt.activeBorder}`
-                            : "bg-[#fafafa] border-slate-200/90 text-slate-700 font-medium hover:bg-slate-100/70"
-                          }`}
-                      >
-                        <span
-                          className={`w-2 h-2 rounded-full ${opt.dot} shrink-0`}
-                        />
-                        <span>{opt.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              {/* Status */}
+              <StatusDropdown
+                value={editTaskForm.status}
+                onChange={(status) => setEditTaskForm({ ...editTaskForm, status })}
+                options={STATUS_OPTIONS}
+              />
 
               {/* Assignee & Priority */}
                 <div className="grid grid-cols-2 gap-4">

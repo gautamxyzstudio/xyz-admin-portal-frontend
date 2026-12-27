@@ -6,7 +6,8 @@ import ProjectKanbanBoard from "./ProjectKanbanBoard";
 import TodoListsOverview, { type ListStats } from "./TodoListsOverview";
 import NotifyWhenDone from "./NotifyWhenDone";
 import SubtaskChecklist, { type ISubtask } from "./SubtaskChecklist";
-import RepeatPicker, { type RepeatValue } from "./RepeatPicker";
+import RepeatPicker from "./RepeatPicker";
+import { NO_REPEAT, defaultRule, repeatError, type RepeatFrequency, type RepeatRule } from "../utils/repeatRule";
 import type { ITaskList } from "../taskApi";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -748,8 +749,8 @@ const ProjectTasks: React.FC = () => {
   const [editNotifyIds, setEditNotifyIds] = useState<number[]>([]);
   const [createSubtasks, setCreateSubtasks] = useState<ISubtask[]>([]);
   const [editSubtasks, setEditSubtasks] = useState<ISubtask[]>([]);
-  const [createRepeat, setCreateRepeat] = useState<RepeatValue>("none");
-  const [editRepeat, setEditRepeat] = useState<RepeatValue>("none");
+  const [createRepeat, setCreateRepeat] = useState<RepeatRule>(NO_REPEAT);
+  const [editRepeat, setEditRepeat] = useState<RepeatRule>(NO_REPEAT);
 
   // Modal State for Add Task
   const [isCreateUnassigned, setIsCreateUnassigned] = useState(true);
@@ -1390,7 +1391,7 @@ const ProjectTasks: React.FC = () => {
     setModalTargetStatus(status);
     setCreateNotifyIds([]);
     setCreateSubtasks([]);
-    setCreateRepeat("none");
+    setCreateRepeat(NO_REPEAT);
     setTaskForm({
       title: "",
       description: "",
@@ -1433,6 +1434,12 @@ const ProjectTasks: React.FC = () => {
       return;
     }
 
+    const createRepeatError = repeatError(createRepeat);
+    if (createRepeatError) {
+      toast.error(createRepeatError);
+      return;
+    }
+
     try {
       const todayStr = getIstTodayDateString();
 
@@ -1471,7 +1478,9 @@ const ProjectTasks: React.FC = () => {
     setSelectedTask(task);
     setEditNotifyIds(Array.isArray(task.notifyUsers) ? task.notifyUsers.map(Number) : []);
     setEditSubtasks(Array.isArray(task.subtasks) ? task.subtasks : []);
-    setEditRepeat((task.recurrence as RepeatValue) || "none");
+    setEditRepeat(
+      task.recurrenceRule ?? defaultRule((task.recurrence as RepeatFrequency) || "none"),
+    );
     const assignedId =
       task.assigned_to?.id ||
       projectAssignedEmployees.find(
@@ -1616,6 +1625,12 @@ const ProjectTasks: React.FC = () => {
           : "removed the estimated time",
         dot: "bg-sky-500",
       });
+    }
+
+    const editRepeatError = selectedTask.recurringSource ? null : repeatError(editRepeat);
+    if (editRepeatError) {
+      toast.error(editRepeatError);
+      return;
     }
 
     try {
