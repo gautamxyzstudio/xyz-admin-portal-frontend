@@ -179,7 +179,7 @@ export const endpoints = {
   trackedTime: `${baseUrl}/api/work-logs/tracked-time`,
 
   // Holidays
-  getHolidays: `${baseUrl}/api/holiday-lists`,
+  getHolidays: `${baseUrl}/api/holiday-lists?pagination[pageSize]=100`,
   getHolidayById: (id: number | string) => `${baseUrl}/api/holiday-lists/${id}`,
   deleteHoliday: (id: number | string) => `${baseUrl}/api/holiday-lists/${id}`,
   postHoliday: `${baseUrl}/api/holiday-lists`,

@@ -190,6 +190,11 @@ const AttendanceCalendar = ({
                     {Number(d.date.slice(8))}
                   </span>
                   {d.label && <p className={`mt-2 text-[13px] font-semibold ${tone.text}`}>{d.label}</p>}
+                  {d.holiday && (
+                    <p className="mt-1 max-w-full px-2 py-0.5 rounded bg-teal-100 text-teal-800 text-xs font-semibold">
+                      {d.holiday}
+                    </p>
+                  )}
                   {d.note && <p className="mt-0.5 text-[11px] text-black-50">{d.note}</p>}
                   {d.punches.length > 0 && (
                     <div className="mt-1 flex flex-col items-center gap-[3px]">
