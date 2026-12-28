@@ -12,6 +12,7 @@ import { useAppSelector } from "../../../state/store";
 import { useLoadingWrapper } from "../../../wrappers/loadingWrapper/LoadingWrapper.context";
 import AnnouncementDialog from "../../announcements/components/AnnouncementDialog/AnnouncementDialog";
 import AnnouncementList from "../components/announcementList/AnnouncementList";
+import UpcomingCelebrations from "../components/upcomingCelebrations/UpcomingCelebrations";
 import { Link } from "react-router";
 import StatusDetailsDialog from "../../../components/StatusDetailsDialog/StatusDetailsDialog";
 import { useSelector } from "react-redux";
@@ -183,7 +184,10 @@ const HrDashboard = () => {
 
       <div className="w-full h-full flex flex-row gap-x-5 items-start">
         <LeaveRequest />
-        <AnnouncementList customHeight="h-100" />
+        <div className="w-[41%] flex flex-col gap-y-5">
+          <UpcomingCelebrations />
+          <AnnouncementList customHeight="h-70" />
+        </div>
       </div>
       <AttendanceTable />
       <ActivityLog/>

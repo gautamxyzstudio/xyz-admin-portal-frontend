@@ -8,6 +8,31 @@ export const EmployeeRole = {
   MANAGEMENT: "Management",
 } as const;
 
+/** Text to show for a role. The stored value stays "Hr": permissions rely on it. */
+export const roleLabel = (role?: string | null) =>
+  (role ?? "").toLowerCase() === "hr" ? "HR" : (role ?? "");
+
+/** Must match the "department" enum on emp-detail in the backend */
+export const DEPARTMENTS = ["HR Team", "Development", "SEO", "SMO", "Others"] as const;
+
+/** Employees and HR belong to a department; Management does not */
+export const roleHasDepartment = (role?: string | null) =>
+  ["employee", "hr"].includes((role ?? "").toLowerCase());
+
+const isHrRole = (role?: string | null) => (role ?? "").toLowerCase() === "hr";
+
+/** HR is always in the HR Team; an Employee can be in any of the others */
+export const departmentOptions = (role?: string | null): string[] =>
+  DEPARTMENTS.filter((d) => (d === "HR Team") === isHrRole(role));
+
+/** The department to show and save for a role, given what was picked in the form */
+export const departmentForRole = (role?: string | null, picked?: string | null) => {
+  if (!roleHasDepartment(role)) return null;
+  if (isHrRole(role)) return "HR Team";
+  // e.g. someone moved from HR to Employee has to get a new department
+  return picked && departmentOptions(role).includes(picked) ? picked : null;
+};
+
 export const EmergencyContactRelation = {
   father: "Father",
   mother: "Mother",

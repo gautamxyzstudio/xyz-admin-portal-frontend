@@ -12,6 +12,7 @@ export type AddEmployeeFormData = {
   /** Not entered by the user any more; the backend auto-generates it. */
   employeeCode?: string;
   role: string;
+  department: string;
   emergencyContact: string;
   relationOf: string;
 };

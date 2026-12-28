@@ -43,7 +43,7 @@ type Row = {
   seconds: number;
 };
 
-const AttendanceEmployee = () => {
+const AttendanceEmployee = ({ viewSwitch }: { viewSwitch?: React.ReactNode }) => {
   const user = useSelector(userInState);
   const today = localToday();
   const presets = rangePresets(today);
@@ -136,7 +136,8 @@ const AttendanceEmployee = () => {
           <h2 className="text-2xl font-semibold text-black-80">Attendance</h2>
           <p className="text-xs text-black-50 mt-0.5">Your check-in and check-out history</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {viewSwitch}
           {isFetching && !isLoading && <CircularProgress size={14} sx={{ color: "var(--primary)" }} />}
           <ThemedDateRange
             from={from}

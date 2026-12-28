@@ -28,6 +28,7 @@ export type IRegisterUserResponse = {
 };
 
 export type IAddEmployeeArgs = {
+  department: string | null;
   name: string;
   designation: string;
   /** Leave empty: the backend auto-generates the employee code. */
@@ -45,6 +46,9 @@ export type IAddEmployeeArgs = {
 };
 
 export type IEditEmployeeArgs = {
+  department?: string | null;
+  /** Send only when it changed: Employee, Hr or Management */
+  role?: string;
   name?: string;
   designation?: string;
   empCode?: string;
@@ -71,6 +75,7 @@ export interface IUpdateNoTaskEmailSettingsArgs {
 }
 
 export interface IEmployee {
+  department: string;
   id: number;
   email: string;
   details_id: number;

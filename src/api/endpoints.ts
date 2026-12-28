@@ -109,6 +109,8 @@ export const endpoints = {
     }
     return url;
   },
+  attendanceCalendar: (id: number | string) =>
+    `${baseUrl}/api/daily-attendance/calendar/${id}`,
   getAllAttendance: (
     page: number,
     pageSize: number,
@@ -209,6 +211,7 @@ export const endpoints = {
     `${baseUrl}/api/announcements/${id}`,
 
   // Stats
+  getCelebrations: `${baseUrl}/api/dashboard/celebrations`,
   getDashboardStats: `${baseUrl}/api/dashboard/stats`,
   getPresentEmployees: `${baseUrl}/api/dashboard/stats/present`,
   getAbsentEmployees: `${baseUrl}/api/dashboard/stats/absent`,

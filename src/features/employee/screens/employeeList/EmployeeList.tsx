@@ -24,12 +24,22 @@ import dayjs from "dayjs";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { UserCheck, UserX, Users } from "lucide-react";
 import { ImSearch } from "react-icons/im";
+import ThemedDropdown from "../../../../components/ThemedDropdown";
+import { DEPARTMENTS, departmentForRole } from "../../../../shared/enums";
+
+const DEPARTMENT_FILTERS = [
+  { value: "all", label: "All departments" },
+  ...DEPARTMENTS.map((d) => ({ value: d as string, label: d as string })),
+  { value: "none", label: "No department" },
+];
 
 const EmployeeList = () => {
   const user = useSelector(userInState);
   const employeeList = useSelector(employeeListInState);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusTab, setStatusTab] = useState<"active" | "inactive" | "all">("active");
+
+  const [department, setDepartment] = useState("all");
 
   const navigate = useNavigate();
   const { setIsLoading } = useLoadingWrapper();
@@ -42,8 +52,16 @@ const EmployeeList = () => {
   const [deleteUser] = useDeleteUserMutation();
   const [deleteEmployee] = useDeleteEmployeeMutation();
 
+  // the department filter comes first, so the tab counts follow it
+  const rawList: any[] = useMemo(() => {
+    const list: any[] = data || employeeList || [];
+    if (department === "all") return list;
+    return list.filter(
+      (e: any) => (departmentForRole(e.role, e.department) ?? "none") === department,
+    );
+  }, [data, employeeList, department]);
+
   if (!user) return null;
-  const rawList: any[] = data || employeeList || [];
 
   const activeCount = useMemo(
     () => rawList.filter((e: any) => Boolean(e.status)).length,
@@ -334,28 +352,41 @@ const EmployeeList = () => {
           </button>
         </div>
 
-        {/* Search Input Bar (Aligned with tabs on the right) */}
-        <div className="relative w-full md:w-80">
-          <input
-            type="text"
-            placeholder="Search by employee name or code..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-200/90 bg-white
-                         focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
-                         placeholder:text-slate-400 text-slate-800 shadow-2xs transition-all"
-          />
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
-            <ImSearch size={14} className="text-primary" />
-          </span>
-          {searchTerm && (
-            <button
-              onClick={() => setSearchTerm("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-md cursor-pointer"
-            >
-              <TbX size={15} />
-            </button>
-          )}
+        {/* Department filter + search, on the right */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="w-full sm:w-44 shrink-0">
+            <ThemedDropdown
+              variant="field"
+              value={department}
+              options={DEPARTMENT_FILTERS}
+              onChange={setDepartment}
+              searchable={false}
+              ariaLabel="Filter by department"
+              triggerClassName="min-h-[38px]! py-1.5! px-3! rounded-xl! bg-white! text-xs!"
+            />
+          </div>
+          <div className="relative w-full md:w-80">
+            <input
+              type="text"
+              placeholder="Search by employee name or code..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-200/90 bg-white
+                           focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
+                           placeholder:text-slate-400 text-slate-800 shadow-2xs transition-all"
+            />
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+              <ImSearch size={14} className="text-primary" />
+            </span>
+            {searchTerm && (
+              <button
+                onClick={() => setSearchTerm("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-md cursor-pointer"
+              >
+                <TbX size={15} />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -375,7 +406,9 @@ const EmployeeList = () => {
               : "No Employees Found"
           }
           emptyViewSubTitle={
-            statusTab === "inactive"
+            department !== "all"
+              ? "Try another department or choose All departments"
+              : statusTab === "inactive"
               ? "There are currently no inactive employees"
               : "Please add an employee to the system"
           }

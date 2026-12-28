@@ -81,7 +81,7 @@ const AnnouncementList = ({ customHeight }: { customHeight: string }) => {
   return (
     <CustomBox
       compRef={containerRef}
-      customClasses={`p-5 pt-0 w-[41%] ${customHeight} ${
+      customClasses={`p-5 pt-0 w-full ${customHeight} ${
         announcementsList.length > 3 ? "overflow-y-scroll" : "overflow-y-auto"
       } scrollbar-hide`}
     >

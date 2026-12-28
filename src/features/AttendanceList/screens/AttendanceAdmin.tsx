@@ -137,7 +137,7 @@ const useModalState = () => {
 };
 
 /* ===================== Main Component ===================== */
-const AttendanceAdmin = () => {
+const AttendanceAdmin = ({ viewSwitch }: { viewSwitch?: React.ReactNode }) => {
   const [updateAttendance] = useUpdateAttendanceMutation();
   const { isLoading, setIsLoading } = useLoadingWrapper();
   const { executeWithLoading } = useApiOperations();
@@ -416,14 +416,17 @@ const AttendanceAdmin = () => {
               )}
             </p>
           </div>
-          <button
-            onClick={handleExportCSV}
-            disabled={!attendanceData.length}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold shadow-sm hover:brightness-105 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
-          >
-            <FiDownload size={16} />
-            Export
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {viewSwitch}
+            <button
+              onClick={handleExportCSV}
+              disabled={!attendanceData.length}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold shadow-sm hover:brightness-105 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
+            >
+              <FiDownload size={16} />
+              Export
+            </button>
+          </div>
         </div>
 
         {dateError && <Alert severity="error">{dateError}</Alert>}

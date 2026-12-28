@@ -1,14 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Autocomplete, Switch, TextField } from "@mui/material";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import FormTextInput from "../../../../shared/components/formInput/FormInput";
 import PhotoUpload from "../../../../shared/components/photoUpload/PhotoUpload";
 import PasswordInput from "../../../../shared/components/PasswordInput/PasswordInput";
 import { useEffect, useState } from "react";
 import type { AddEmployeeFormData } from "./AddEmployeeForm.types";
 import {
+  departmentForRole,
+  departmentOptions,
   EmergencyContactRelation,
   EmployeeRole,
+  roleHasDepartment,
+  roleLabel,
 } from "../../../../shared/enums";
 import dayjs from "dayjs";
 import PickerInput from "../../../../shared/components/pickerInput/PickerInput";
@@ -41,6 +45,7 @@ const AddEmployeeForm = ({
     designation: "",
     employeeCode: "",
     role: "",
+    department: "",
     dob: "",
     emergencyContact: "",
     relationOf: "",
@@ -55,6 +60,8 @@ const AddEmployeeForm = ({
   } = useForm({
     defaultValues,
   });
+
+  const role = useWatch({ control, name: "role" });
 
   const onSubmit = (data: AddEmployeeFormData) => {
     onPressSubmit({
@@ -211,6 +218,7 @@ const AddEmployeeForm = ({
               <Autocomplete
                 disablePortal
                 options={Object.values(EmployeeRole)}
+                  getOptionLabel={roleLabel}
                 disableClearable
                 freeSolo={false}
                 value={field.value || ""}
@@ -231,6 +239,37 @@ const AddEmployeeForm = ({
               />
             )}
           />
+          {roleHasDepartment(role) && (
+            <Controller
+              control={control}
+              name="department"
+              rules={{
+                validate: (value, form) =>
+                  !!departmentForRole(form.role, value) || "Department is required",
+              }}
+              render={({ field }) => (
+                <Autocomplete
+                  disablePortal
+                  options={departmentOptions(role)}
+                  disableClearable
+                  freeSolo={false}
+                  value={departmentForRole(role, field.value) ?? ""}
+                  isOptionEqualToValue={(option, value) => option === value}
+                  onChange={(_, value) => field.onChange(value)}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Department"
+                      variant="outlined"
+                      error={!!errors.department}
+                      helperText={errors.department?.message}
+                      inputProps={{ ...params.inputProps, readOnly: true }}
+                    />
+                  )}
+                />
+              )}
+            />
+          )}
         </div>
         <div className="flex flex-col gap-6 w-[40%] h-full">
           <Controller

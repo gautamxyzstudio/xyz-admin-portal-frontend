@@ -32,6 +32,7 @@ import StatCardSkeleton from "../../../shared/components/StatCard/StatCardSkelet
 import { useGetHolidaysQuery } from "../../holydayList/holydayListApi";
 import dayjs from "dayjs";
 import AnnouncementList from "../components/announcementList/AnnouncementList";
+import UpcomingCelebrations from "../components/upcomingCelebrations/UpcomingCelebrations";
 
 export interface ProcessedHoliday {
   id: number | string;
@@ -242,7 +243,10 @@ const EmployeeDashboard = () => {
       </div>
       <div className="w-full h-full flex flex-row gap-x-5 items-start">
         <LeaveAnalytics leaves={leaves} isLoading={loading} />
-        <AnnouncementList customHeight="h-100" />
+        <div className="w-[41%] flex flex-col gap-y-5">
+          <UpcomingCelebrations />
+          <AnnouncementList customHeight="h-70" />
+        </div>
       </div>
     </div>
   );

@@ -7,8 +7,12 @@ import PhotoUpload from "../../../../shared/components/photoUpload/PhotoUpload";
 import FormTextInput from "../../../../shared/components/formInput/FormInput";
 import { Autocomplete, CircularProgress, Switch, TextField } from "@mui/material";
 import {
+  departmentForRole,
+  departmentOptions,
   EmergencyContactRelation,
   EmployeeRole,
+  roleHasDepartment,
+  roleLabel,
 } from "../../../../shared/enums";
 import dayjs from "dayjs";
 import PickerInput from "../../../../shared/components/pickerInput/PickerInput";
@@ -34,6 +38,7 @@ type EditEmployeeForm = {
   designation: string;
   employeeCode: string;
   role: string;
+  department: string;
   coverImage?: string;
   date_of_birth?: string;
   active_blogs?: boolean;
@@ -74,6 +79,7 @@ const EditEmployee = () => {
       designation: "",
       employeeCode: "",
       role: "",
+      department: "",
       date_of_birth: "",
       active_blogs: false,
       coverImage: "",
@@ -83,6 +89,7 @@ const EditEmployee = () => {
     },
   });
 
+  const role = useWatch({ control, name: "role" });
   const isStatusActive = useWatch({ control, name: "status" });
 
   // Populate form fields with employee data
@@ -91,6 +98,7 @@ const EditEmployee = () => {
       setValue("name", employee.name);
       setValue("phone", employee.phoneNumber);
       setValue("role", employee.role);
+      setValue("department", employee.department ?? "");
       setValue("designation", employee.designation);
       setValue("employeeCode", employee.empCode);
       setValue("joinig_date", employee.joiningDate);
@@ -170,6 +178,8 @@ const EditEmployee = () => {
       active_blogs: data.active_blogs,
       emergency_contact: data.emergency_contact,
       relation_of: data.relation_of.toLowerCase(),
+      department: departmentForRole(data.role, data.department),
+      ...(data.role !== employee.role ? { role: data.role } : {}),
     };
 
     try {
@@ -265,6 +275,7 @@ const EditEmployee = () => {
                 <Autocomplete
                   disablePortal
                   options={Object.values(EmployeeRole)}
+                  getOptionLabel={roleLabel}
                   disableClearable
                   freeSolo={false}
                   value={field.value || ""}
@@ -282,6 +293,33 @@ const EditEmployee = () => {
                 />
               )}
             />
+            {roleHasDepartment(role) && (
+              <Controller
+                control={control}
+                name="department"
+                render={({ field }) => (
+                  <Autocomplete
+                    disablePortal
+                    options={departmentOptions(role)}
+                    disableClearable
+                    freeSolo={false}
+                    value={departmentForRole(role, field.value) ?? ""}
+                    isOptionEqualToValue={(option, value) => option === value}
+                    onChange={(_, value) => field.onChange(value)}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        label="Department"
+                        variant="outlined"
+                        error={!!errors.department}
+                        helperText={errors.department?.message}
+                        inputProps={{ ...params.inputProps, readOnly: true }}
+                      />
+                    )}
+                  />
+                )}
+              />
+            )}
             <Controller
               control={control}
               name="relation_of"

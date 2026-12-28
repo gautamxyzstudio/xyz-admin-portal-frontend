@@ -1211,3 +1211,30 @@ body {
   animation: tdd-in 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
   transform-origin: top right;
 }
+
+/* ---------- dashboard: upcoming celebrations (looping scroll, pauses on hover) ---------- */
+.celeb-view {
+  overflow: hidden;
+}
+.celeb-track {
+  animation: celeb-scroll linear infinite;
+}
+.celeb-view:hover .celeb-track {
+  animation-play-state: paused;
+}
+@keyframes celeb-scroll {
+  to {
+    transform: translateY(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .celeb-view {
+    overflow-y: auto;
+  }
+  .celeb-track {
+    animation: none;
+  }
+  .celeb-copy {
+    display: none;
+  }
+}

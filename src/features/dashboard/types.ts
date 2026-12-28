@@ -6,6 +6,19 @@ export interface IAttendance {
   out: string | null;
   Date: string;
 }
+export interface ICelebration {
+  id: string;
+  type: "birthday" | "anniversary";
+  name: string;
+  photo: string | null;
+  /** the day this month, YYYY-MM-DD */
+  date: string;
+  /** 0 = today */
+  daysLeft: number;
+  /** completed years, anniversaries only */
+  years?: number;
+}
+
 export interface IHrDashboardState {
   leaveRequests: ILeave[];
 }

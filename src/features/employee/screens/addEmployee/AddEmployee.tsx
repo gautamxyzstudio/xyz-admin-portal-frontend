@@ -10,6 +10,7 @@ import {
 } from "../../employeeApis";
 import type { IAddEmployeeArgs, IRegisterUserArgs } from "../../types";
 import { useNavigate } from "react-router-dom";
+import { departmentForRole } from "../../../../shared/enums";
 const AddEmployee = () => {
   const { setIsLoading } = useLoadingWrapper();
   const [registerUser] = useRegisterEmployeeMutation();
@@ -30,6 +31,7 @@ const AddEmployee = () => {
         const addEmployeeDetailsResponse = await addEmployeeDetailsHandler({
           name: data.name,
           designation: data.designation,
+          department: departmentForRole(data.role, data.department),
           phoneNumber: data.phone,
           email: data.email,
           joinig_date: data.joiningDate,

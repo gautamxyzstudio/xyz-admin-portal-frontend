@@ -2,6 +2,7 @@ import { baseApi } from "../../state/baseApi";
 import { endpoints } from "../../api/endpoints";
 import type {
   IAttendance,
+  ICelebration,
   ICheckInRequest,
   ICheckOutRequest,
   IGetAllAttendanceResponse,
@@ -74,6 +75,10 @@ export const attendanceApi = enhancedAttendanceApi.injectEndpoints({
       invalidatesTags: ["Attendance"],
     }),
 
+    getCelebrations: builder.query<ICelebration[], void>({
+      query: () => ({ url: endpoints.getCelebrations, method: "GET" }),
+    }),
+
     getLatestActivityLogs: builder.query<any, void>({
       query: () => ({
         url: endpoints.ActivityLog,
@@ -97,6 +102,7 @@ export const attendanceApi = enhancedAttendanceApi.injectEndpoints({
 
 
 export const {
+  useGetCelebrationsQuery,
   useGetTodayAttendanceQuery,
   useCheckInMutation,
   useUpdateAttendanceMutation,

@@ -132,6 +132,7 @@ export const employeeApis = enhancedEmployeeApi.injectEndpoints({
               photo: photoUrl,
               profile_photo: photoUrl,
               designation: employee?.user_detial?.designation ?? "",
+              department: employee?.user_detial?.department ?? "",
               empCode: employee?.user_detial?.empCode ?? "",
               phoneNumber: employee?.user_detial?.phoneNumber ?? "",
               joiningDate: employee?.user_detial?.joinig_date ?? "",
