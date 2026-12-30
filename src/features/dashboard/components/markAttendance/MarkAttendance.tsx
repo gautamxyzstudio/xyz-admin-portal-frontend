@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import CustomBox from "../../../../components/CustomBox/CustomBox";
 import LinearGradient from "../../../../components/LinearGradient/LinearGradient";
 import CustomButton from "../../../../components/CustomButton/CustomButton";
-import { TbLogin, TbLogin2 } from "react-icons/tb";
+import { TbCoffee, TbLogin, TbLogin2 } from "react-icons/tb";
 import { Icons } from "../../../../assets/myAssets/exporter";
 import dayjs from "dayjs";
 import Swal from "sweetalert2";
@@ -14,6 +14,8 @@ interface Props {
   isCheckedIn: boolean;
   attendanceSeconds: number;
   checkinStartedAt: string | null;
+  breakStartedAt?: string | null;
+  handleBreak: () => void;
   handleCheckIn: (time: Date) => void;
   handleCheckOut: (time: Date) => void;
 }
@@ -24,6 +26,8 @@ const MarkAttendance = ({
   isCheckedIn,
   attendanceSeconds,
   checkinStartedAt,
+  breakStartedAt,
+  handleBreak,
   handleCheckIn,
   handleCheckOut,
 }: Props) => {
@@ -94,6 +98,29 @@ const MarkAttendance = ({
     }
   };
 
+  // Break: any time from 9 AM
+  const onConfirmBreak = async () => {
+    const result = await Swal.fire({
+      title: "Take a break?",
+      text: "Your task timer stops until you press Join.",
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonText: "Yes, take a break",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#FF7D00",
+      cancelButtonColor: "#E0E0E0",
+      customClass: {
+        popup: "swal-rounded-popup",
+        confirmButton: "swal-rounded-button",
+        cancelButton: "swal-rounded-button",
+      },
+    });
+
+    if (result.isConfirmed) {
+      handleBreak();
+    }
+  };
+
   // 3. Check Out
   const onConfirmCheckOut = async () => {
     const result = await Swal.fire({
@@ -160,10 +187,26 @@ const MarkAttendance = ({
 
         {/* After Break → Join */}
         {inTime && !isCheckedIn && !outTime && (
+          <>
+            <p className="text-center text-sm font-medium text-primary">
+              On break
+              {breakStartedAt && ` since ${dayjs(breakStartedAt).format("h:mm A")}`}
+            </p>
+            <CustomButton
+              label="Join"
+              onClick={handleJoin}
+              icon={<TbLogin2 size={32} />}
+            />
+          </>
+        )}
+
+        {/* Working → Break */}
+        {isCheckedIn && !outTime && (
           <CustomButton
-            label="Join"
-            onClick={handleJoin}
-            icon={<TbLogin2 size={32} />}
+            label="Break"
+            buttonStyle="secondary"
+            onClick={onConfirmBreak}
+            icon={<TbCoffee size={28} />}
           />
         )}
 

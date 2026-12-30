@@ -7,7 +7,7 @@ import { convertTo12HourFormat, getWeekDates } from "../../../../utils/utils";
 import { toast } from "react-toastify";
 import { Link } from "react-router";
 import { ArrowRight } from "lucide-react";
-import ThemedTable, { HoursBar, PersonCell, Pill, WorkingNow } from "../../../../components/ThemedTable";
+import ThemedTable, { HoursBar, PersonCell, OnBreak, Pill, WorkingNow } from "../../../../components/ThemedTable";
 import { useTrackedTime } from "../../../../shared/hooks/useTrackedTime";
 
 import dayjs from "dayjs";
@@ -157,12 +157,12 @@ const AttendanceTable = () => {
           {
             key: "out",
             header: "Check out",
-            width: "1fr",
+            width: "minmax(170px,1.2fr)",
             render: (r) =>
               r.out ? (
                 convertTo12HourFormat(r.out)
               ) : r.in && dayjs(r.Date).format("YYYY-MM-DD") === todayStr ? (
-                <WorkingNow />
+                r.is_checked_in === false ? <OnBreak since={r.last_paused_at} /> : <WorkingNow />
               ) : (
                 <span className="text-xs text-orange-500">Not checked out</span>
               ),

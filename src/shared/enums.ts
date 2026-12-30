@@ -61,6 +61,7 @@ export type UserType = (typeof UserType)[keyof typeof UserType];
 export const ROUTE_PERMISSIONS: Record<string, readonly string[]> = {
   [UserType.ADMIN]: [
     "/",
+    "/payslips",
     "/employees",
     "/attendance",
     "/leaves",
@@ -87,6 +88,8 @@ export const ROUTE_PERMISSIONS: Record<string, readonly string[]> = {
   ],
   [UserType.HR]: [
     "/",
+    "/payroll",
+    "/payslips",
     "/employees",
     "/attendance",
     "/leaves",
@@ -129,6 +132,7 @@ export const ROUTE_PERMISSIONS: Record<string, readonly string[]> = {
 
   [UserType.MANAGEMENT]: [
     "/",
+    "/payroll",
     "/employees",
     "/attendance",
     "/leaves",

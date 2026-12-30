@@ -137,6 +137,23 @@ export const getRoutes = (
         ]
       : []),
     {
+      name: "Payroll",
+      key: "payroll",
+      icon: Icons.PAYROLL,
+      iconFill: Icons.PAYROLL_FILL,
+      route: "/payroll",
+      permissions: ["Hr", "Management"],
+    },
+    {
+      name: "My Payslips",
+      key: "payslips",
+      icon: Icons.PAYROLL,
+      iconFill: Icons.PAYROLL_FILL,
+      route: "/payslips",
+      // hidden from Employee and Management for now; ROUTE_PERMISSIONS blocks the page too
+      permissions: ["Admin", "Hr"],
+    },
+    {
       name: "Documents",
       key: "documents",
       icon: Icons.DOCUMENT,

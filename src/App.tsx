@@ -40,6 +40,8 @@ import ProjectTasks from "./features/tasks/components/ProjectTasks";
 import AllTasks from "./features/allTasks/components/AllTasks.tsx";
 import TaskBoard from "./features/taskBoard/screens/TaskBoard";
 import FormSubmissions from "./features/formSubmissions/screens/FormSubmissions";
+import Payroll from "./features/payroll/screens/Payroll";
+import MyPayslips from "./features/payroll/screens/MyPayslips";
 
 const App: React.FC = () => {
   const [isBlocked, setIsBlocked] = useState(false);
@@ -172,6 +174,22 @@ const App: React.FC = () => {
                       }
                     />
 
+                    <Route
+                      path="payroll"
+                      element={
+                        <DashboardLayout>
+                          <Payroll />
+                        </DashboardLayout>
+                      }
+                    />
+                    <Route
+                      path="payslips"
+                      element={
+                        <DashboardLayout>
+                          <MyPayslips />
+                        </DashboardLayout>
+                      }
+                    />
                     <Route
                       path="form-submissions"
                       element={

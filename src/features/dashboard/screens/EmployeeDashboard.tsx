@@ -8,6 +8,7 @@ import { userDetailsInState, userInState } from "../../auth/authSlice";
 import {
   useCheckInMutation,
   useCheckOutMutation,
+  useStartBreakMutation,
   useGetTodayAttendanceQuery,
 } from "../dashboardApi";
 import { dateToTimeString, formatDateToMMDDYYYY } from "../../../utils/utils";
@@ -62,6 +63,7 @@ const EmployeeDashboard = () => {
   );
   const [checkInRequest] = useCheckInMutation();
   const [checkOutRequest] = useCheckOutMutation();
+  const [breakRequest] = useStartBreakMutation();
   const dispatch = useDispatch();
   const checkInTime = useSelector(selectCheckInTime);
   const checkOutTime = useSelector(selectCheckOutTime);
@@ -167,6 +169,18 @@ const EmployeeDashboard = () => {
     }
   };
 
+  const onBreak = async () => {
+    setIsLoading(true);
+    try {
+      await breakRequest().unwrap();
+      await refetch();
+    } catch (error) {
+      toast.error((error as any)?.data?.error?.message || (error as any)?.message || "The break couldn't be saved");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const onCheckOut = async (time: Date) => {
     setIsLoading(true);
     const checkOutTime = dateToTimeString(time);
@@ -237,6 +251,8 @@ const EmployeeDashboard = () => {
           isCheckedIn={attendance?.is_checked_in ?? false}
           attendanceSeconds={attendance?.attendance_seconds ?? 0}
           checkinStartedAt={attendance?.checkin_started_at ?? null}
+          breakStartedAt={attendance?.last_paused_at ?? null}
+          handleBreak={onBreak}
           handleCheckIn={onCheckIn}
           handleCheckOut={onCheckOut}
         />

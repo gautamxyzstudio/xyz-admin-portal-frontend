@@ -33,6 +33,30 @@ function slugify(input) {
 }
 
 /**
+ * Uploads an image added inside the blog text and returns its address.
+ * The editor's own uploader doesn't work with Strapi: it sends the picture as
+ * "file" (Strapi needs "files") and expects a different answer back.
+ */
+async function uploadEditorImage(blobInfo) {
+  const formData = new FormData();
+  formData.append("files", blobInfo.blob(), blobInfo.filename());
+  try {
+    const res = await axios.post(endpoints.uploadImg, formData);
+    const url = res.data?.[0]?.url;
+    if (!url) throw new Error("No image address returned");
+    return url.startsWith("http")
+      ? url
+      : `${import.meta.env.VITE_API_BASE_URL}${url}`;
+  } catch (err) {
+    const reason = err?.response?.data?.error?.message || err?.message;
+    throw {
+      message: `Image upload failed${reason ? `: ${reason}` : "."}`,
+      remove: true,
+    };
+  }
+}
+
+/**
  * BlogEditor component for creating and editing blog posts.
  */
 const BlogEditor = () => {
@@ -419,7 +443,7 @@ const BlogEditor = () => {
               automatic_uploads: true,
               file_picker_types: "image",
               images_reuse_filename: true,
-              images_upload_url: endpoints.UPLOAD_IMAGE,
+              images_upload_handler: uploadEditorImage,
             }}
           />
 

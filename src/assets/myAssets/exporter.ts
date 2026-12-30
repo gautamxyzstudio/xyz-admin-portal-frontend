@@ -66,6 +66,8 @@ import TASKS from "./icons/Tasks.svg";
 import TASKS_FILL from "./icons/Tasks_FILL.svg";
 import FORM_SUBMISSION from "./icons/formSubmission.svg";
 import FORM_SUBMISSION_FILL from "./icons/formSubmissionFill.svg";
+import PAYROLL from "./icons/payroll.svg";
+import PAYROLL_FILL from "./icons/payrollFill.svg";
 
 export const Icons = {
   CROSS_ICON,
@@ -135,6 +137,8 @@ export const Icons = {
   HANDBOOK_FILL,
   TASKS,
   TASKS_FILL,
+  PAYROLL,
+  PAYROLL_FILL,
 };
 
 // Images

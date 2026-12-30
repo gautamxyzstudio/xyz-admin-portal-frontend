@@ -12,7 +12,7 @@ import { useApiOperations } from "../../../hooks/useApiOperations";
 import { useFilterState } from "../../../hooks/useFilterState";
 import { Pagination, Alert, Dialog } from "@mui/material";
 import { Pencil, RotateCcw, Search, X } from "lucide-react";
-import ThemedTable, { HoursBar, PersonCell, Pill, WorkingNow } from "../../../components/ThemedTable";
+import ThemedTable, { HoursBar, PersonCell, OnBreak, Pill, WorkingNow } from "../../../components/ThemedTable";
 import { useLoadingWrapper } from "../../../wrappers/loadingWrapper/LoadingWrapper.context.js";
 import CustomBox from "../../../components/CustomBox/CustomBox.js";
 import dayjs from "dayjs";
@@ -535,12 +535,12 @@ const AttendanceAdmin = ({ viewSwitch }: { viewSwitch?: React.ReactNode }) => {
             {
               key: "out",
               header: "Check out",
-              width: "minmax(130px,1.1fr)",
+              width: "minmax(170px,1.2fr)",
               render: (r) =>
                 r.out ? (
                   convertTo12HourFormat(r.out)
                 ) : r.in && dayjs(r.Date).format("YYYY-MM-DD") === todayStr ? (
-                  <WorkingNow />
+                  r.is_checked_in === false ? <OnBreak since={r.last_paused_at} /> : <WorkingNow />
                 ) : (
                   <Pill tone="orange">Not checked out</Pill>
                 ),

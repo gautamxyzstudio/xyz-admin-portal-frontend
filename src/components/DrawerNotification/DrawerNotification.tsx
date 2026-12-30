@@ -70,6 +70,8 @@ const getNotificationDestination = (
     return "/handbook";
   }
 
+  if (type === "payslip_ready") return ["Employee", "Management"].includes(user?.user_type ?? "") ? "/" : "/payslips";
+
   // 3a. Daily deadline digest covers several tasks -> My Tasks
   if (type === "task_deadline") return "/task-board?view=mytasks";
 

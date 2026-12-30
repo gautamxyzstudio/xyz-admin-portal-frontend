@@ -176,6 +176,15 @@ export const WorkingNow: React.FC = () => (
   </Pill>
 );
 
+/** Checked in today, but paused until they press Join. */
+export const OnBreak: React.FC<{ since?: string | null }> = ({ since }) => (
+  <Pill tone="orange">
+    On break
+    {since &&
+      ` since ${new Date(since).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" })}`}
+  </Pill>
+);
+
 const formatSeconds = (secs: number) => {
   const s = Math.max(0, Math.floor(secs));
   const h = Math.floor(s / 3600);

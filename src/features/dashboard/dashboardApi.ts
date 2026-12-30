@@ -63,6 +63,10 @@ export const attendanceApi = enhancedAttendanceApi.injectEndpoints({
         invalidatesTags: ["Attendance"],
       }),
     }),
+    startBreak: builder.mutation<IAttendance, void>({
+      query: () => ({ url: endpoints.startBreak, method: "POST" }),
+      invalidatesTags: ["Attendance"],
+    }),
     updateAttendance: builder.mutation<
       IAttendance,
       { id: number; data: IUpdateAttendanceRequest }
@@ -108,6 +112,7 @@ export const {
   useUpdateAttendanceMutation,
   useLazyGetAllAttendanceQuery,
   useCheckOutMutation,
+  useStartBreakMutation,
   useLazyGetLatestActivityLogsQuery,
   useLazyGetAllActivityLogsQuery,
 } = attendanceApi;

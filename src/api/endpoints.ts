@@ -98,6 +98,7 @@ export const endpoints = {
     `${baseUrl}/api/daily-attendance/today/${id}`,
   checkIn: `${baseUrl}/api/daily-attendance/check-in`,
   checkOut: `${baseUrl}/api/daily-attendance/check-out`,
+  startBreak: `${baseUrl}/api/daily-attendance/break`,
   getAttendance: (
     id: number | string,
     startDate?: string,
@@ -169,6 +170,18 @@ export const endpoints = {
 
   updateLeaveBalance: (id: number | string) =>
     `${baseUrl}/api/leave-balances/${id}`,
+
+  // Payroll (HR / Management; myPayslips is the logged-in person's own)
+  myPayslips: `${baseUrl}/api/payroll/my-payslips`,
+  payrollSettings: `${baseUrl}/api/payroll/settings`,
+  payrollEmployees: `${baseUrl}/api/payroll/employees`,
+  payrollSalaries: `${baseUrl}/api/payroll/salaries`,
+  // GET takes the employee's user id, DELETE takes the salary entry id
+  payrollSalary: (id: number | string) => `${baseUrl}/api/payroll/salaries/${id}`,
+  payrollRun: (month: string) => `${baseUrl}/api/payroll/runs/${month}`,
+  payrollRunAction: (month: string, action: string) =>
+    `${baseUrl}/api/payroll/runs/${month}/${action}`,
+  payrollPayslip: (id: number | string) => `${baseUrl}/api/payroll/payslips/${id}`,
 
   // Notification
   getNotifications: `${baseUrl}/api/notifications/my`,

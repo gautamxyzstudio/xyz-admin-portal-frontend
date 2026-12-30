@@ -51,6 +51,8 @@ export interface IAttendance {
   is_checked_in: boolean;
   attendance_seconds: number;
   checkin_started_at: string | null;
+  /** when the current break started */
+  last_paused_at?: string | null;
 }
 
 export interface ICheckInRequest {
