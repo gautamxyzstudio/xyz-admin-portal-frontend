@@ -146,18 +146,7 @@ const MultiDateField: React.FC<{ value: string[]; onChange: (next: string[]) => 
 const RepeatPicker: React.FC<{
   value: RepeatRule;
   onChange: (next: RepeatRule) => void;
-  /** this task is itself a copy made by a recurring task */
-  isCopy?: boolean;
-}> = ({ value, onChange, isCopy }) => {
-  if (isCopy) {
-    return (
-      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
-        <Repeat size={14} className="text-primary shrink-0" />
-        This task was created automatically by a recurring task.
-      </div>
-    );
-  }
-
+}> = ({ value, onChange }) => {
   const { frequency } = value;
   const patch = (next: Partial<RepeatRule>) => onChange({ ...value, ...next });
   const next = nextRepeatDays(value);

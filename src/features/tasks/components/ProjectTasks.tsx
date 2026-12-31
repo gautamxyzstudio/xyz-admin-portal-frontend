@@ -7,6 +7,7 @@ import TodoListsOverview, { type ListStats } from "./TodoListsOverview";
 import NotifyWhenDone from "./NotifyWhenDone";
 import SubtaskChecklist, { type ISubtask } from "./SubtaskChecklist";
 import RepeatPicker from "./RepeatPicker";
+import RecurringCopyRepeat from "./RecurringCopyRepeat";
 import { NO_REPEAT, defaultRule, repeatError, type RepeatFrequency, type RepeatRule } from "../utils/repeatRule";
 import type { ITaskList } from "../taskApi";
 import { useSearchParams, useNavigate } from "react-router-dom";
@@ -751,6 +752,8 @@ const ProjectTasks: React.FC = () => {
   const [editSubtasks, setEditSubtasks] = useState<ISubtask[]>([]);
   const [createRepeat, setCreateRepeat] = useState<RepeatRule>(NO_REPEAT);
   const [editRepeat, setEditRepeat] = useState<RepeatRule>(NO_REPEAT);
+  // open task is a copy: new schedule being edited for the original task (null = not editing)
+  const [sourceRepeatDraft, setSourceRepeatDraft] = useState<RepeatRule | null>(null);
 
   // Modal State for Add Task
   const [isCreateUnassigned, setIsCreateUnassigned] = useState(true);
@@ -1123,6 +1126,7 @@ const ProjectTasks: React.FC = () => {
   // Mutations
   const [createTask, { isLoading: isCreating }] = useCreateTaskMutation();
   const [updateTask, { isLoading: isUpdating }] = useUpdateTaskMutation();
+  const [updateSourceRepeat, { isLoading: isSavingSourceRepeat }] = useUpdateTaskMutation();
   const [createTaskComment, { isLoading: isPostingComment }] =
     useCreateTaskCommentMutation();
   const [deleteTask, { isLoading: isDeleting }] = useDeleteTaskMutation();
@@ -1474,8 +1478,39 @@ const ProjectTasks: React.FC = () => {
     }
   };
 
+  /* ---------- repeat of a copy: the schedule lives on the original task ---------- */
+  const repeatSource = selectedTask?.recurringSource
+    ? tasks.find((t) => Number(t.id) === Number(selectedTask.recurringSource))
+    : undefined;
+
+  const saveSourceRepeat = async (rule: RepeatRule): Promise<boolean> => {
+    if (!selectedTask?.recurringSource) return false;
+    const error = repeatError(rule);
+    if (error) {
+      toast.error(error);
+      return false;
+    }
+    try {
+      await updateSourceRepeat({
+        id: selectedTask.recurringSource,
+        body: { recurrence: rule },
+      }).unwrap();
+      await refetch();
+      toast.success(
+        rule.frequency === "none"
+          ? "Repeat stopped. No new tasks will be created."
+          : "Repeat updated",
+      );
+      return true;
+    } catch (err: any) {
+      toast.error(err?.data?.error?.message || "Failed to update the repeat");
+      return false;
+    }
+  };
+
   const handleOpenEditModal = (task: IProjectTaskItem) => {
     setSelectedTask(task);
+    setSourceRepeatDraft(null);
     setEditNotifyIds(Array.isArray(task.notifyUsers) ? task.notifyUsers.map(Number) : []);
     setEditSubtasks(Array.isArray(task.subtasks) ? task.subtasks : []);
     setEditRepeat(
@@ -1631,6 +1666,12 @@ const ProjectTasks: React.FC = () => {
     if (editRepeatError) {
       toast.error(editRepeatError);
       return;
+    }
+
+    // Repeat still open for editing on a copy: save it too, so it isn't lost
+    if (selectedTask.recurringSource && sourceRepeatDraft) {
+      if (!(await saveSourceRepeat(sourceRepeatDraft))) return;
+      setSourceRepeatDraft(null);
     }
 
     try {
@@ -2312,12 +2353,17 @@ const ProjectTasks: React.FC = () => {
         subtasksField: (
           <SubtaskChecklist value={editSubtasks} onChange={setEditSubtasks} />
         ),
-        repeatField: (
-          <RepeatPicker
-            value={editRepeat}
-            onChange={setEditRepeat}
-            isCopy={Boolean(selectedTask?.recurringSource)}
+        repeatField: selectedTask?.recurringSource ? (
+          <RecurringCopyRepeat
+            key={selectedTask.id}
+            rule={repeatSource ? repeatSource.recurrenceRule ?? null : undefined}
+            draft={sourceRepeatDraft}
+            onDraftChange={setSourceRepeatDraft}
+            onSave={saveSourceRepeat}
+            saving={isSavingSourceRepeat}
           />
+        ) : (
+          <RepeatPicker value={editRepeat} onChange={setEditRepeat} />
         ),
         notifyField: (
           <NotifyWhenDone
