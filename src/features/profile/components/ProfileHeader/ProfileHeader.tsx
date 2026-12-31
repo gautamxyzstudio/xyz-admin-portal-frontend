@@ -17,7 +17,7 @@ import { toast } from "react-toastify";
 import CustomButton from "../../../../components/CustomButton/CustomButton";
 import { IoClose } from "react-icons/io5";
 import { Controller, useForm } from "react-hook-form";
-import { Switch } from "@mui/material";
+import { Switch, Tooltip } from "@mui/material";
 
 // Image quality fix logic
 const getCroppedImg = async (
@@ -250,7 +250,14 @@ const ProfileHeader: React.FC = () => {
         {userDetails?.role !== "Employee" && (
           <div className="flex justify-end ">
             <div className="flex flex-row items-center gap-2">
-              <p className="text-base font-semibold">Email Notification</p>
+              <Tooltip
+                title="Receive an email reminder if employee forget to check out."
+                arrow
+              >
+                <p className="text-base font-semibold cursor-help">
+                  Checkout notifications
+                </p>
+              </Tooltip>
 
               <Controller
                 control={control}
